@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
-    "irons_jewelry_addition:jewelry_salvage_station"
+    "irons_jewelry_addition:jewelry_salvage_station",
+    "irons_jewelry_addition:jewelry_resetting_station"
   ]
 }
