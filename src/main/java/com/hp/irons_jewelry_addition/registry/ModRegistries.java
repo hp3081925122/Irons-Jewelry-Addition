@@ -1,6 +1,9 @@
 package com.hp.irons_jewelry_addition.registry;
 
 import com.hp.irons_jewelry_addition.IronsJewelryAddition;
+import com.hp.irons_jewelry_addition.block.JewelryResettingStationBlock;
+import com.hp.irons_jewelry_addition.block.JewelryResettingStationBlockEntity;
+import com.hp.irons_jewelry_addition.block.JewelryResettingStationMenu;
 import com.hp.irons_jewelry_addition.block.JewelrySalvageStationBlock;
 import com.hp.irons_jewelry_addition.block.JewelrySalvageStationBlockEntity;
 import com.hp.irons_jewelry_addition.block.JewelrySalvageStationMenu;
@@ -70,6 +73,34 @@ public final class ModRegistries {
             () -> IMenuTypeExtension.create(JewelrySalvageStationMenu::fromNetwork)
     );
 
+    // 珠宝重镶台方块（属性对齐原版饰品台 SMITHING_TABLE，registerBlock 自动注入 setId）
+    public static final DeferredBlock<JewelryResettingStationBlock> JEWELRY_RESETTING_STATION_BLOCK = BLOCKS.registerBlock(
+            "jewelry_resetting_station",
+            JewelryResettingStationBlock::new,
+            () -> BlockBehaviour.Properties.ofFullCopy(Blocks.SMITHING_TABLE)
+    );
+
+    // 珠宝重镶台持久化方块实体
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<JewelryResettingStationBlockEntity>> JEWELRY_RESETTING_STATION_BLOCK_ENTITY = BLOCK_ENTITIES.register(
+            "jewelry_resetting_station",
+            () -> new BlockEntityType<>(
+                    JewelryResettingStationBlockEntity::new,
+                    JEWELRY_RESETTING_STATION_BLOCK.get()
+            )
+    );
+
+    // 珠宝重镶台方块物品
+    public static final DeferredItem<BlockItem> JEWELRY_RESETTING_STATION_ITEM = ITEMS.registerSimpleBlockItem(
+            "jewelry_resetting_station",
+            JEWELRY_RESETTING_STATION_BLOCK
+    );
+
+    // 珠宝重镶台容器菜单类型
+    public static final DeferredHolder<MenuType<?>, MenuType<JewelryResettingStationMenu>> JEWELRY_RESETTING_STATION_MENU = MENUS.register(
+            "jewelry_resetting_station",
+            () -> IMenuTypeExtension.create(JewelryResettingStationMenu::fromNetwork)
+    );
+
     // 模组专属创造模式物品栏
     public static final DeferredHolder<CreativeModeTab, CreativeModeTab> MAIN_CREATIVE_TAB = CREATIVE_TABS.register(
             "main",
@@ -78,6 +109,7 @@ public final class ModRegistries {
                     .icon(() -> new ItemStack(JEWELRY_SALVAGE_STATION_ITEM.get()))
                     .displayItems((parameters, output) -> {
                         output.accept(JEWELRY_SALVAGE_STATION_ITEM.get());
+                        output.accept(JEWELRY_RESETTING_STATION_ITEM.get());
                         output.accept(JEWELER_PLIERS_ITEM.get());
                     })
                     .build()
@@ -99,6 +131,7 @@ public final class ModRegistries {
     private static void addCreativeTabContents(BuildCreativeModeTabContentsEvent event) {
         if (event.getTabKey() == CreativeModeTabs.FUNCTIONAL_BLOCKS) {
             event.accept(JEWELRY_SALVAGE_STATION_ITEM.get());
+            event.accept(JEWELRY_RESETTING_STATION_ITEM.get());
         } else if (event.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) {
             event.accept(JEWELER_PLIERS_ITEM.get());
         }
@@ -109,6 +142,13 @@ public final class ModRegistries {
         event.registerBlockEntity(
                 Capabilities.Item.BLOCK,
                 JEWELRY_SALVAGE_STATION_BLOCK_ENTITY.get(),
+                (blockEntity, side) -> side == null
+                        ? VanillaContainerWrapper.of(blockEntity)
+                        : new WorldlyContainerWrapper(blockEntity, side)
+        );
+        event.registerBlockEntity(
+                Capabilities.Item.BLOCK,
+                JEWELRY_RESETTING_STATION_BLOCK_ENTITY.get(),
                 (blockEntity, side) -> side == null
                         ? VanillaContainerWrapper.of(blockEntity)
                         : new WorldlyContainerWrapper(blockEntity, side)

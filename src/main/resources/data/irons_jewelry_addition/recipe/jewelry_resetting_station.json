@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "G": "#c:ingots/gold",
+    "E": "#c:gems/emerald",
+    "W": "#minecraft:planks"
+  },
+  "pattern": [
+    "GE",
+    "WW",
+    "WW"
+  ],
+  "result": {
+    "count": 1,
+    "id": "irons_jewelry_addition:jewelry_resetting_station"
+  }
+}
