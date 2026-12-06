@@ -22,7 +22,7 @@ public record ResettingSettings(
                     1.0D,
                     0.0D,
                     SalvageRoundingMode.FLOOR,
-                    "irons_jewelry_addition:jeweler_pliers",
+                    "#irons_jewelry_addition:jeweler_pliers",
                     1,
                     "minecraft:blaze_powder",
                     1

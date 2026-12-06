@@ -14,6 +14,8 @@ public final class CommonConfig {
     public static final ModConfigSpec.ConfigValue<String> SALVAGE_FUEL_SPEC;
     public static final ModConfigSpec.IntValue SALVAGE_FUEL_COST;
     public static final ModConfigSpec.IntValue JEWELER_PLIERS_DURABILITY;
+    public static final ModConfigSpec.IntValue DIAMOND_JEWELER_PLIERS_DURABILITY;
+    public static final ModConfigSpec.IntValue NETHERITE_JEWELER_PLIERS_DURABILITY;
 
     public static final ModConfigSpec.DoubleValue RESETTING_MATERIAL_COST_MULTIPLIER;
     public static final ModConfigSpec.DoubleValue RESETTING_OLD_RETURN_RATIO;
@@ -38,8 +40,8 @@ public final class CommonConfig {
                 .defineEnum("roundingMode", SalvageRoundingMode.FLOOR);
 
         SALVAGE_TOOL_SPEC = builder
-                .comment("工具槽允许放入的物品 ID 或物品标签（以 # 开头，多项可用逗号分隔；默认 irons_jewelry_addition:jeweler_pliers）。 / Item ID(s) or #tag(s) (comma-separated) accepted in the tool slot.")
-                .define("toolItem", "irons_jewelry_addition:jeweler_pliers");
+                .comment("工具槽允许放入的物品 ID 或物品标签（以 # 开头，多项可用逗号分隔；默认 #irons_jewelry_addition:jeweler_pliers，兼容铁/钻石/下界合金珠宝拆解钳）。 / Item ID(s) or #tag(s) (comma-separated) accepted in the tool slot.")
+                .define("toolItem", "#irons_jewelry_addition:jeweler_pliers");
 
         SALVAGE_TOOL_COST = builder
                 .comment("每次拆解消耗的工具耐久（带耐久物品）或物品数量（可堆叠物品），设为 0 表示无需工具。 / Durability or item count consumed from the tool slot per salvage (0 disables tool requirement).")
@@ -55,7 +57,15 @@ public final class CommonConfig {
 
         JEWELER_PLIERS_DURABILITY = builder
                 .comment("珠宝拆解钳的最大耐久值（默认 64）。 / Max durability of the Jewelry Salvage Pliers (default 64).")
-                .defineInRange("jewelerPliersDurability", 64, 1, 4096);
+                .defineInRange("jewelerPliersDurability", 64, 1, 65536);
+
+        DIAMOND_JEWELER_PLIERS_DURABILITY = builder
+                .comment("钻石珠宝拆解钳的最大耐久值（默认 512）。 / Max durability of the Diamond Jewelry Salvage Pliers (default 512).")
+                .defineInRange("diamondJewelerPliersDurability", 512, 1, 65536);
+
+        NETHERITE_JEWELER_PLIERS_DURABILITY = builder
+                .comment("下界合金珠宝拆解钳的最大耐久值（默认 1024）。 / Max durability of the Netherite Jewelry Salvage Pliers (default 1024).")
+                .defineInRange("netheriteJewelerPliersDurability", 1024, 1, 65536);
 
         builder.pop();
 
@@ -75,8 +85,8 @@ public final class CommonConfig {
                 .defineEnum("oldMaterialRoundingMode", SalvageRoundingMode.FLOOR);
 
         RESETTING_TOOL_SPEC = builder
-                .comment("重铸台工具槽允许放入的物品 ID 或 #标签（逗号分隔，默认复用 irons_jewelry_addition:jeweler_pliers）。 / Item ID(s) or #tag(s) accepted in the reforging tool slot.")
-                .define("toolItem", "irons_jewelry_addition:jeweler_pliers");
+                .comment("重铸台工具槽允许放入的物品 ID 或 #标签（逗号分隔，默认复用 #irons_jewelry_addition:jeweler_pliers）。 / Item ID(s) or #tag(s) accepted in the reforging tool slot.")
+                .define("toolItem", "#irons_jewelry_addition:jeweler_pliers");
 
         RESETTING_TOOL_COST = builder
                 .comment("每次重铸消耗的工具耐久或数量，设为 0 表示无需工具。 / Durability or item count consumed from the reforging tool slot per reforge (0 disables).")
