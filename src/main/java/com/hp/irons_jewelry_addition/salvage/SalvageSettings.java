@@ -17,7 +17,7 @@ public record SalvageSettings(
             return new SalvageSettings(
                     0.5D,
                     SalvageRoundingMode.FLOOR,
-                    "irons_jewelry_addition:jeweler_pliers",
+                    "#irons_jewelry_addition:jeweler_pliers",
                     1,
                     "minecraft:blaze_powder",
                     1

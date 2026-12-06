@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:smithing_transform",
+  "addition": {
+    "tag": "c:ingots/netherite"
+  },
+  "base": {
+    "item": "irons_jewelry_addition:diamond_jeweler_pliers"
+  },
+  "result": {
+    "count": 1,
+    "id": "irons_jewelry_addition:netherite_jeweler_pliers"
+  },
+  "template": {
+    "item": "minecraft:netherite_upgrade_smithing_template"
+  }
+}

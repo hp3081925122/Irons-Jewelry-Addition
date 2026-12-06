@@ -7,6 +7,7 @@ import io.redspace.ironsjewelry.core.data.PartIngredient;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
@@ -142,6 +143,13 @@ public final class SalvageLogic {
 
     private static Component getSingleSpecDisplayName(String trimmed) {
         if (trimmed.startsWith("#")) {
+            ResourceLocation tagId = ResourceLocation.tryParse(trimmed.substring(1));
+            if (tagId != null) {
+                String tagKey = "tag.item." + tagId.getNamespace() + "." + tagId.getPath().replace('/', '.');
+                if (Language.getInstance().has(tagKey)) {
+                    return Component.translatable(tagKey);
+                }
+            }
             return Component.literal(trimmed);
         }
         ResourceLocation id = ResourceLocation.tryParse(trimmed);

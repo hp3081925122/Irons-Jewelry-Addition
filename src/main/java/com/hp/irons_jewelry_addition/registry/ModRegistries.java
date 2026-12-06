@@ -1,6 +1,7 @@
 package com.hp.irons_jewelry_addition.registry;
 
 import com.hp.irons_jewelry_addition.IronsJewelryAddition;
+import com.hp.irons_jewelry_addition.config.CommonConfig;
 import com.hp.irons_jewelry_addition.block.JewelryResettingStationBlock;
 import com.hp.irons_jewelry_addition.block.JewelryResettingStationBlockEntity;
 import com.hp.irons_jewelry_addition.block.JewelryResettingStationMenu;
@@ -62,11 +63,23 @@ public final class ModRegistries {
             JEWELRY_SALVAGE_STATION_BLOCK
     );
 
-    // 珠宝拆解钳工具物品（默认 64 耐久，运行时从 CommonConfig 读取上限）
+    // 珠宝拆解钳工具物品（铁/钻石/下界合金三档，运行时均从 CommonConfig 读取耐久上限）
     public static final DeferredItem<JewelerPliersItem> JEWELER_PLIERS_ITEM = ITEMS.registerItem(
             "jeweler_pliers",
-            JewelerPliersItem::new,
+            props -> new JewelerPliersItem(props, CommonConfig.JEWELER_PLIERS_DURABILITY::get),
             new Item.Properties().durability(64)
+    );
+
+    public static final DeferredItem<JewelerPliersItem> DIAMOND_JEWELER_PLIERS_ITEM = ITEMS.registerItem(
+            "diamond_jeweler_pliers",
+            props -> new JewelerPliersItem(props, CommonConfig.DIAMOND_JEWELER_PLIERS_DURABILITY::get),
+            new Item.Properties().durability(512)
+    );
+
+    public static final DeferredItem<JewelerPliersItem> NETHERITE_JEWELER_PLIERS_ITEM = ITEMS.registerItem(
+            "netherite_jeweler_pliers",
+            props -> new JewelerPliersItem(props, CommonConfig.NETHERITE_JEWELER_PLIERS_DURABILITY::get),
+            new Item.Properties().durability(1024).fireResistant()
     );
 
     // 饰品拆解台容器菜单类型（支持通过扩展缓冲区同步服务端配置）
@@ -114,6 +127,8 @@ public final class ModRegistries {
                         output.accept(JEWELRY_SALVAGE_STATION_ITEM.get());
                         output.accept(JEWELRY_RESETTING_STATION_ITEM.get());
                         output.accept(JEWELER_PLIERS_ITEM.get());
+                        output.accept(DIAMOND_JEWELER_PLIERS_ITEM.get());
+                        output.accept(NETHERITE_JEWELER_PLIERS_ITEM.get());
                     })
                     .build()
     );
@@ -137,6 +152,8 @@ public final class ModRegistries {
             event.accept(JEWELRY_RESETTING_STATION_ITEM.get());
         } else if (event.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) {
             event.accept(JEWELER_PLIERS_ITEM.get());
+            event.accept(DIAMOND_JEWELER_PLIERS_ITEM.get());
+            event.accept(NETHERITE_JEWELER_PLIERS_ITEM.get());
         }
     }
 

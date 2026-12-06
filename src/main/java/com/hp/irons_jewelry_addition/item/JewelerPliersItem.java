@@ -4,16 +4,21 @@ import com.hp.irons_jewelry_addition.config.CommonConfig;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
-// 珠宝拆解钳：用于饰品拆解台的工具槽，每次拆解消耗耐久，最大耐久可通过配置文件调整。
+import java.util.function.IntSupplier;
+
+// 珠宝拆解钳：用于饰品拆解台与珠宝重铸台的工具槽，支持多档材质并从配置文件读取最大耐久。
 public class JewelerPliersItem extends Item {
-    public JewelerPliersItem(Properties properties) {
+    private final IntSupplier maxDamageSupplier;
+
+    public JewelerPliersItem(Properties properties, IntSupplier maxDamageSupplier) {
         super(properties);
+        this.maxDamageSupplier = maxDamageSupplier;
     }
 
     @Override
     public int getMaxDamage(ItemStack stack) {
         if (CommonConfig.SPEC.isLoaded()) {
-            return Math.max(1, CommonConfig.JEWELER_PLIERS_DURABILITY.get());
+            return Math.max(1, this.maxDamageSupplier.getAsInt());
         }
         return super.getMaxDamage(stack);
     }
