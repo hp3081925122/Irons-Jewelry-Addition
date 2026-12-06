@@ -136,25 +136,6 @@ public abstract class GuideBookScreenMixin extends Screen implements GuideBookSc
         return super.mouseReleased(mouseX, mouseY, button);
     }
 
-    @Inject(method = "keyPressed", at = @At("HEAD"), cancellable = true)
-    private void ija$onKeyPressed(int keyCode, int scanCode, int modifiers, CallbackInfoReturnable<Boolean> cir) {
-        Object current = ija$currentPage();
-        if (current instanceof AssemblerInteractivePage interactivePage
-                && interactivePage.ija$handleKeyPressed(keyCode, scanCode, modifiers)) {
-            cir.setReturnValue(true);
-        }
-    }
-
-    @Override
-    public boolean charTyped(char codePoint, int modifiers) {
-        Object current = ija$currentPage();
-        if (current instanceof AssemblerInteractivePage interactivePage
-                && interactivePage.ija$handleCharTyped(codePoint, modifiers)) {
-            return true;
-        }
-        return super.charTyped(codePoint, modifiers);
-    }
-
     @Unique
     @Nullable
     private Object ija$currentPage() {

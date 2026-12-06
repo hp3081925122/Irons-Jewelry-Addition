@@ -6,7 +6,6 @@
   "client": [
     "GuideBookScreenMixin",
     "GuideBookStateMixin",
-    "MaterialPageMixin",
     "PatternPageMixin",
     "TableOfContentsPageMixin"
   ],

@@ -1,6 +1,5 @@
 package com.hp.irons_jewelry_addition.client.book;
 
-import io.redspace.ironsjewelry.core.data.MaterialDefinition;
 import io.redspace.ironsjewelry.core.data.PatternDefinition;
 import io.redspace.ironsjewelry.item.book.GuideBookScreen;
 import io.redspace.ironsjewelry.item.book.GuideBookState;
@@ -8,7 +7,6 @@ import io.redspace.ironsjewelry.item.book.buttons.GuideBookButton;
 import io.redspace.ironsjewelry.item.book.buttons.TextButton;
 import io.redspace.ironsjewelry.registry.IronsJewelryRegistries;
 import io.redspace.ironsjewelry.registry.ItemRegistry;
-import io.redspace.ironsjewelry.utils.Utils;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -17,16 +15,12 @@ import net.minecraft.client.gui.screens.inventory.tooltip.TooltipRenderUtil;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.core.Holder;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.function.Function;
 
 // 指南书「蓝图预组装」章节装配器及原版 Patterns 详情页快捷跳转按钮绘制/点击处理。
@@ -98,89 +92,44 @@ public final class AssemblerBookHelper {
         sectionPages.addAll(tocPages);
         sectionPages.addAll(assemblerPages);
 
-        // 3. 收集原版 Materials 与 Patterns 详情页引用，构建「筛选与排序」双页签页面。
+        // 3. 在主目录（Table of Contents）的 Patterns 下方追加「蓝图预组装」入口按钮。
         List<GuideBookState.BookSection> originalSections = ((GuideBookStateBridge) originalState).ija$getSections();
-        Map<ResourceLocation, Object> materialPagesById = new LinkedHashMap<>();
-        Map<ResourceLocation, Object> vanillaPatternPagesById = new LinkedHashMap<>();
-        for (GuideBookState.BookSection section : originalSections) {
-            for (Object page : section.pages()) {
-                if (page instanceof MaterialPageBridge matBridge && matBridge.ija$getMaterial().unwrapKey().isPresent()) {
-                    materialPagesById.put(matBridge.ija$getMaterial().unwrapKey().get().location(), page);
-                } else if (page instanceof PatternPageBridge patBridge && patBridge.ija$getPattern().unwrapKey().isPresent()) {
-                    vanillaPatternPagesById.put(patBridge.ija$getPattern().unwrapKey().get().location(), page);
-                }
-            }
-        }
-        List<Holder<MaterialDefinition>> enabledMaterials = Utils.getEnabledMaterials(Minecraft.getInstance().level.registryAccess());
-        CatalogFilterPage filterPage = new CatalogFilterPage(
-                ownerScreen,
-                screenBridge,
-                enabledMaterials,
-                materialPagesById,
-                assemblerPages,
-                vanillaPatternPagesById
-        );
-
-        // 4. 在主目录（Table of Contents）依次追加「蓝图预组装」与「筛选与排序」入口按钮。
         if (!originalSections.isEmpty() && !tocPages.isEmpty()) {
             List<?> masterPages = originalSections.get(0).pages();
             if (!masterPages.isEmpty() && masterPages.get(masterPages.size() - 1) instanceof TableOfContentsPageBridge masterToc) {
                 List<GuideBookButton> entries = masterToc.ija$getEntries();
+                int nextIndex = entries.size();
+                int startingY = YM / 2 + 32 + 10;
+                int availableHeight = BOOK_HEIGHT - startingY - YM * 2;
+                int entryHeight = 16;
+                int yStep = entryHeight + 1;
+                int maxPerColumn = Math.max(1, (availableHeight - entryHeight) / yStep + 1);
+                int col = nextIndex / maxPerColumn;
+                int row = nextIndex % maxPerColumn;
+                int xMargin = Math.max(3, (BOOK_WIDTH - XM * 2 - 75 * 3) / 2 - 1);
+                int entryX = XM + col * (75 + xMargin);
+                int entryY = startingY + row * yStep;
+                // 主目录条目较少时适当放宽单列按钮宽度，避免英文标题被过度压缩。
+                int entryWidth = nextIndex < maxPerColumn ? 120 : 75;
                 GuideBookScreen.TableOfContentsPage targetFirstPage = tocPages.get(0);
-                appendMasterTocEntry(
-                        entries,
+                entries.add(new TextButton(
+                        entryX,
+                        entryY,
+                        entryWidth,
+                        entryHeight,
                         Component.translatable("ui.irons_jewelry_addition.guide_book.assembler_entry"),
-                        ItemRegistry.JEWELCRAFTING_STATION_BLOCK_ITEM.get().getDefaultInstance(),
-                        targetFirstPage
-                );
-                appendMasterTocEntry(
-                        entries,
-                        Component.translatable("ui.irons_jewelry_addition.guide_book.filter_entry"),
-                        Items.SPYGLASS.getDefaultInstance(),
-                        filterPage
-                );
+                        0xFF000000,
+                        ChatFormatting.YELLOW.getColor(),
+                        List.of(ItemRegistry.JEWELCRAFTING_STATION_BLOCK_ITEM.get().getDefaultInstance()),
+                        state -> ((GuideBookStateBridge) state).ija$navigateToObject(targetFirstPage)
+                ));
             }
         }
 
-        List filterSectionPages = new ArrayList(1);
-        filterSectionPages.add(filterPage);
-
-        List<GuideBookState.BookSection> updatedSections = new ArrayList<>(originalSections.size() + 2);
+        List<GuideBookState.BookSection> updatedSections = new ArrayList<>(originalSections.size() + 1);
         updatedSections.addAll(originalSections);
         updatedSections.add(new GuideBookState.BookSection(sectionPages));
-        updatedSections.add(new GuideBookState.BookSection(filterSectionPages));
         return new GuideBookState(updatedSections);
-    }
-
-    private static void appendMasterTocEntry(
-            List<GuideBookButton> entries,
-            Component label,
-            ItemStack icon,
-            Object targetPage
-    ) {
-        int nextIndex = entries.size();
-        int startingY = YM / 2 + 32 + 10;
-        int availableHeight = BOOK_HEIGHT - startingY - YM * 2;
-        int entryHeight = 16;
-        int yStep = entryHeight + 1;
-        int maxPerColumn = Math.max(1, (availableHeight - entryHeight) / yStep + 1);
-        int col = nextIndex / maxPerColumn;
-        int row = nextIndex % maxPerColumn;
-        int xMargin = Math.max(3, (BOOK_WIDTH - XM * 2 - 75 * 3) / 2 - 1);
-        int entryX = XM + col * (75 + xMargin);
-        int entryY = startingY + row * yStep;
-        int entryWidth = nextIndex < maxPerColumn ? 120 : 75;
-        entries.add(new TextButton(
-                entryX,
-                entryY,
-                entryWidth,
-                entryHeight,
-                label,
-                0xFF000000,
-                ChatFormatting.YELLOW.getColor(),
-                List.of(icon),
-                state -> ((GuideBookStateBridge) state).ija$navigateToObject(targetPage)
-        ));
     }
 
     // 在原版 Patterns 蓝图详情页左下角绘制快捷跳转按钮。
