@@ -1,0 +1,15 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.hp.irons_jewelry_addition.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "GuideBookScreenMixin",
+    "GuideBookStateMixin",
+    "PatternPageMixin",
+    "TableOfContentsPageMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

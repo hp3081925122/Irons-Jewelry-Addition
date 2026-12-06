@@ -1,0 +1,117 @@
+package com.hp.irons_jewelry_addition.registry;
+
+import com.hp.irons_jewelry_addition.IronsJewelryAddition;
+import com.hp.irons_jewelry_addition.block.JewelrySalvageStationBlock;
+import com.hp.irons_jewelry_addition.block.JewelrySalvageStationBlockEntity;
+import com.hp.irons_jewelry_addition.block.JewelrySalvageStationMenu;
+import com.hp.irons_jewelry_addition.item.JewelerPliersItem;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.inventory.MenuType;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.item.CreativeModeTabs;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
+import net.neoforged.neoforge.common.extensions.IMenuTypeExtension;
+import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
+import net.neoforged.neoforge.items.wrapper.InvWrapper;
+import net.neoforged.neoforge.items.wrapper.SidedInvWrapper;
+import net.neoforged.neoforge.registries.DeferredBlock;
+import net.neoforged.neoforge.registries.DeferredHolder;
+import net.neoforged.neoforge.registries.DeferredItem;
+import net.neoforged.neoforge.registries.DeferredRegister;
+
+// 统一注册本附属新增的方块、方块实体、物品、容器菜单、物品能力与专属创造模式物品栏。
+public final class ModRegistries {
+    public static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(IronsJewelryAddition.MOD_ID);
+    public static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES = DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, IronsJewelryAddition.MOD_ID);
+    public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(IronsJewelryAddition.MOD_ID);
+    public static final DeferredRegister<MenuType<?>> MENUS = DeferredRegister.create(Registries.MENU, IronsJewelryAddition.MOD_ID);
+    public static final DeferredRegister<CreativeModeTab> CREATIVE_TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, IronsJewelryAddition.MOD_ID);
+
+    // 饰品拆解台方块（属性对齐原版饰品台 SMITHING_TABLE）
+    public static final DeferredBlock<JewelrySalvageStationBlock> JEWELRY_SALVAGE_STATION_BLOCK = BLOCKS.registerBlock(
+            "jewelry_salvage_station",
+            JewelrySalvageStationBlock::new,
+            BlockBehaviour.Properties.ofFullCopy(Blocks.SMITHING_TABLE)
+    );
+
+    // 饰品拆解台持久化方块实体
+    @SuppressWarnings("DataFlowIssue")
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<JewelrySalvageStationBlockEntity>> JEWELRY_SALVAGE_STATION_BLOCK_ENTITY = BLOCK_ENTITIES.register(
+            "jewelry_salvage_station",
+            () -> BlockEntityType.Builder.of(
+                    JewelrySalvageStationBlockEntity::new,
+                    JEWELRY_SALVAGE_STATION_BLOCK.get()
+            ).build(null)
+    );
+
+    // 饰品拆解台方块物品
+    public static final DeferredItem<BlockItem> JEWELRY_SALVAGE_STATION_ITEM = ITEMS.registerSimpleBlockItem(
+            "jewelry_salvage_station",
+            JEWELRY_SALVAGE_STATION_BLOCK
+    );
+
+    // 珠宝拆解钳工具物品（默认 64 耐久，运行时从 CommonConfig 读取上限）
+    public static final DeferredItem<JewelerPliersItem> JEWELER_PLIERS_ITEM = ITEMS.registerItem(
+            "jeweler_pliers",
+            JewelerPliersItem::new,
+            new Item.Properties().durability(64)
+    );
+
+    // 饰品拆解台容器菜单类型（支持通过扩展缓冲区同步服务端配置）
+    public static final DeferredHolder<MenuType<?>, MenuType<JewelrySalvageStationMenu>> JEWELRY_SALVAGE_STATION_MENU = MENUS.register(
+            "jewelry_salvage_station",
+            () -> IMenuTypeExtension.create(JewelrySalvageStationMenu::fromNetwork)
+    );
+
+    // 模组专属创造模式物品栏
+    public static final DeferredHolder<CreativeModeTab, CreativeModeTab> MAIN_CREATIVE_TAB = CREATIVE_TABS.register(
+            "main",
+            () -> CreativeModeTab.builder()
+                    .title(Component.translatable("itemGroup.irons_jewelry_addition.main"))
+                    .icon(() -> new ItemStack(JEWELRY_SALVAGE_STATION_ITEM.get()))
+                    .displayItems((parameters, output) -> {
+                        output.accept(JEWELRY_SALVAGE_STATION_ITEM.get());
+                        output.accept(JEWELER_PLIERS_ITEM.get());
+                    })
+                    .build()
+    );
+
+    private ModRegistries() {
+    }
+
+    public static void register(IEventBus modEventBus) {
+        BLOCKS.register(modEventBus);
+        BLOCK_ENTITIES.register(modEventBus);
+        ITEMS.register(modEventBus);
+        MENUS.register(modEventBus);
+        CREATIVE_TABS.register(modEventBus);
+        modEventBus.addListener(ModRegistries::addCreativeTabContents);
+        modEventBus.addListener(ModRegistries::registerCapabilities);
+    }
+
+    private static void addCreativeTabContents(BuildCreativeModeTabContentsEvent event) {
+        if (event.getTabKey() == CreativeModeTabs.FUNCTIONAL_BLOCKS) {
+            event.accept(JEWELRY_SALVAGE_STATION_ITEM.get());
+        } else if (event.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) {
+            event.accept(JEWELER_PLIERS_ITEM.get());
+        }
+    }
+
+    private static void registerCapabilities(RegisterCapabilitiesEvent event) {
+        // 注册方块物品能力，使原版漏斗与第三方物流管道均能按面规则注入与抽出
+        event.registerBlockEntity(
+                Capabilities.ItemHandler.BLOCK,
+                JEWELRY_SALVAGE_STATION_BLOCK_ENTITY.get(),
+                (blockEntity, side) -> side == null ? new InvWrapper(blockEntity) : new SidedInvWrapper(blockEntity, side)
+        );
+    }
+}
