@@ -59,11 +59,11 @@ public final class CommonConfig {
 
         builder.pop();
 
-        builder.comment("珠宝重镶台配置 / Jewelry Resetting Station settings.")
+        builder.comment("珠宝重铸台配置 / Jewelry Reforging Station settings.")
                 .push("resetting");
 
         RESETTING_MATERIAL_COST_MULTIPLIER = builder
-                .comment("替换单个部件时所需新材料数量倍率（默认 1.0 即与该部件原消耗一致，设为 0.0 表示免新材料数量消耗但仍需放入合法材料）。 / New material cost multiplier when replacing a part (default 1.0).")
+                .comment("重铸替换单个部件时所需新材料数量倍率（默认 1.0 即与该部件原消耗一致，设为 0.0 表示免新材料数量消耗但仍需放入合法材料）。 / New material cost multiplier when reforging a part (default 1.0).")
                 .defineInRange("materialCostMultiplier", 1.0D, 0.0D, 10.0D);
 
         RESETTING_OLD_RETURN_RATIO = builder
@@ -75,19 +75,19 @@ public final class CommonConfig {
                 .defineEnum("oldMaterialRoundingMode", SalvageRoundingMode.FLOOR);
 
         RESETTING_TOOL_SPEC = builder
-                .comment("重镶台工具槽允许放入的物品 ID 或 #标签（逗号分隔，默认复用 irons_jewelry_addition:jeweler_pliers）。 / Item ID(s) or #tag(s) accepted in the resetting tool slot.")
+                .comment("重铸台工具槽允许放入的物品 ID 或 #标签（逗号分隔，默认复用 irons_jewelry_addition:jeweler_pliers）。 / Item ID(s) or #tag(s) accepted in the reforging tool slot.")
                 .define("toolItem", "irons_jewelry_addition:jeweler_pliers");
 
         RESETTING_TOOL_COST = builder
-                .comment("每次重镶消耗的工具耐久或数量，设为 0 表示无需工具。 / Durability or item count consumed from the resetting tool slot per reset (0 disables).")
+                .comment("每次重铸消耗的工具耐久或数量，设为 0 表示无需工具。 / Durability or item count consumed from the reforging tool slot per reforge (0 disables).")
                 .defineInRange("toolCost", 1, 0, 64);
 
         RESETTING_FUEL_SPEC = builder
-                .comment("重镶台助熔剂槽允许放入的物品 ID 或 #标签（逗号分隔，默认 minecraft:blaze_powder）。 / Item ID(s) or #tag(s) accepted in the resetting flux slot.")
+                .comment("重铸台助熔剂槽允许放入的物品 ID 或 #标签（逗号分隔，默认 minecraft:blaze_powder）。 / Item ID(s) or #tag(s) accepted in the reforging flux slot.")
                 .define("fuelItem", "minecraft:blaze_powder");
 
         RESETTING_FUEL_COST = builder
-                .comment("每次重镶消耗的助熔剂数量或耐久，设为 0 表示无需助熔剂。 / Item count or durability consumed from the resetting flux slot per reset (0 disables).")
+                .comment("每次重铸消耗的助熔剂数量或耐久，设为 0 表示无需助熔剂。 / Item count or durability consumed from the reforging flux slot per reforge (0 disables).")
                 .defineInRange("fuelCost", 1, 0, 64);
 
         builder.pop();
