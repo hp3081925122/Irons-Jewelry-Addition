@@ -79,6 +79,7 @@ public class JewelryResettingStationScreen extends AbstractContainerScreen<Jewel
     @Override
     protected void containerTick() {
         super.containerTick();
+        this.menu.refreshResultSlot();
         updateButtonState();
     }
 
@@ -200,13 +201,13 @@ public class JewelryResettingStationScreen extends AbstractContainerScreen<Jewel
             guiGraphics.blit(RenderPipelines.GUI_TEXTURED, TEXTURE, x + 121, y + 24, 176.0F, 0.0F, 18, 15, 256, 256);
         }
 
-        // 渲染实时重镶成品预览
-        ItemStack preview = this.menu.getPreviewResultStack();
-        if (!preview.isEmpty()) {
-            int px = x + PREVIEW_BOX_X + 3;
-            int py = y + PREVIEW_BOX_Y + 3;
-            guiGraphics.fakeItem(preview, px, py);
-            if (!this.menu.canReset()) {
+        // 渲染未就绪时的半透明重铸成品预览；就绪后由真实输出槽（SLOT_RESULT）渲染成品与原生悬停高亮并支持左键直接取出
+        if (!this.menu.getSlot(JewelryResettingStationMenu.SLOT_RESULT).hasItem()) {
+            ItemStack preview = this.menu.getPreviewResultStack();
+            if (!preview.isEmpty()) {
+                int px = x + PREVIEW_BOX_X + 3;
+                int py = y + PREVIEW_BOX_Y + 3;
+                guiGraphics.fakeItem(preview, px, py);
                 guiGraphics.fill(px, py, px + 16, py + 16, 0x4810241C);
             }
         }
@@ -316,6 +317,10 @@ public class JewelryResettingStationScreen extends AbstractContainerScreen<Jewel
         if (!this.menu.getCarried().isEmpty()) {
             return;
         }
+        // 已悬停在非空真实槽位（含可取出的重铸输出槽）时，原生 super.extractTooltip 已完成渲染
+        if (this.hoveredSlot != null && this.hoveredSlot.hasItem()) {
+            return;
+        }
 
         // 1. 悬停在部件按钮上
         int hoveredPart = findHoveredPartIndex(mouseX, mouseY);
@@ -327,9 +332,10 @@ public class JewelryResettingStationScreen extends AbstractContainerScreen<Jewel
             }
         }
 
-        // 2. 悬停在成品预览框上：展示替换后的完整原生饰品 Tooltip
+        // 2. 悬停在成品预览框上（空槽或仅处于半透明预览态，以及 2px 金边区域）：展示重铸成品 Tooltip 或空槽说明
         if (isHoveringPreviewBox(mouseX, mouseY)) {
-            ItemStack preview = this.menu.getPreviewResultStack();
+            ItemStack resultSlotStack = this.menu.getSlot(JewelryResettingStationMenu.SLOT_RESULT).getItem();
+            ItemStack preview = !resultSlotStack.isEmpty() ? resultSlotStack : this.menu.getPreviewResultStack();
             if (!preview.isEmpty()) {
                 guiGraphics.setTooltipForNextFrame(this.font, preview, mouseX, mouseY);
             } else {
@@ -342,7 +348,7 @@ public class JewelryResettingStationScreen extends AbstractContainerScreen<Jewel
         }
 
         // 3. 悬停在空输入/输出槽上
-        if (this.hoveredSlot == null || this.hoveredSlot.hasItem()) {
+        if (this.hoveredSlot == null) {
             return;
         }
 

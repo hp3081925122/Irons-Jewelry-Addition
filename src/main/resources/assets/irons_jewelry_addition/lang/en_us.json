@@ -72,7 +72,7 @@
   "ui.irons_jewelry_addition.resetting.caption_refund_full": "Refund slot is full",
   "ui.irons_jewelry_addition.resetting.caption_invalid": "Invalid jewelry data",
   "ui.irons_jewelry_addition.resetting.preview_title": "Reforge Result Preview",
-  "ui.irons_jewelry_addition.resetting.preview_empty_hint": "Insert jewelry and a valid new material to preview reforged stats",
+  "ui.irons_jewelry_addition.resetting.preview_empty_hint": "Insert jewelry and a valid new material to preview reforged stats; left-click when ready to take it out",
   "ui.irons_jewelry_addition.resetting.slot_jewelry": "Jewelry Slot",
   "ui.irons_jewelry_addition.resetting.slot_jewelry_hint": "Insert finished jewelry and pick a part to reforge",
   "ui.irons_jewelry_addition.resetting.slot_material": "New Material Slot",

@@ -20,6 +20,7 @@ import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.ContainerLevelAccess;
 import net.minecraft.world.inventory.DataSlot;
 import net.minecraft.world.inventory.Slot;
@@ -29,7 +30,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.List;
 import java.util.Optional;
 
-// 珠宝重镶台容器菜单：绑定 5 格持久化方块实体，使用 DataSlot 同步选中部件索引，执行同图案单部件材料替换。
+// 珠宝重铸台容器菜单：绑定 5 格持久化方块实体与 1 格临时成品输出槽，支持按钮原地重铸以及左键/Shift+左键直接取出重铸成品。
 public class JewelryResettingStationMenu extends AbstractContainerMenu {
     public static final int SLOT_JEWELRY = 0;
     public static final int SLOT_MATERIAL = 1;
@@ -37,6 +38,8 @@ public class JewelryResettingStationMenu extends AbstractContainerMenu {
     public static final int SLOT_FUEL = 3;
     public static final int SLOT_REFUND = 4;
     public static final int CONTAINER_SLOT_COUNT = 5;
+    public static final int SLOT_RESULT = 5;
+    private static final int MENU_SLOT_COUNT = CONTAINER_SLOT_COUNT + 1;
 
     public static final int BUTTON_RESET = 0;
     public static final int BUTTON_SELECT_PART_BASE = 10;
@@ -57,6 +60,7 @@ public class JewelryResettingStationMenu extends AbstractContainerMenu {
     }
 
     private final Container stationContainer;
+    private final SimpleContainer resultContainer = new SimpleContainer(1);
     private final ContainerLevelAccess access;
     private final RegistryAccess registryAccess;
     private final ResettingSettings settings;
@@ -94,7 +98,7 @@ public class JewelryResettingStationMenu extends AbstractContainerMenu {
         this.stationContainer.startOpen(playerInventory.player);
         this.addDataSlot(this.selectedPartIndex);
 
-        // 槽位 0：饰品输入/原地重镶槽
+        // 槽位 0：饰品输入/原地重铸槽
         this.addSlot(new Slot(this.stationContainer, SLOT_JEWELRY, 14, 23) {
             @Override
             public boolean mayPlace(ItemStack stack) {
@@ -110,6 +114,7 @@ public class JewelryResettingStationMenu extends AbstractContainerMenu {
             public void setChanged() {
                 super.setChanged();
                 clampSelectedPartIndex();
+                refreshResultSlot();
             }
         });
 
@@ -118,6 +123,12 @@ public class JewelryResettingStationMenu extends AbstractContainerMenu {
             @Override
             public boolean mayPlace(ItemStack stack) {
                 return ResettingLogic.findEnabledMaterial(JewelryResettingStationMenu.this.registryAccess, stack).isPresent();
+            }
+
+            @Override
+            public void setChanged() {
+                super.setChanged();
+                refreshResultSlot();
             }
         });
 
@@ -128,6 +139,12 @@ public class JewelryResettingStationMenu extends AbstractContainerMenu {
                 return JewelryResettingStationMenu.this.settings.requiresTool()
                         && SalvageLogic.matchesSpec(stack, JewelryResettingStationMenu.this.settings.toolSpec());
             }
+
+            @Override
+            public void setChanged() {
+                super.setChanged();
+                refreshResultSlot();
+            }
         });
 
         // 槽位 3：助熔剂槽（默认烈焰粉）
@@ -136,6 +153,12 @@ public class JewelryResettingStationMenu extends AbstractContainerMenu {
             public boolean mayPlace(ItemStack stack) {
                 return JewelryResettingStationMenu.this.settings.requiresFuel()
                         && SalvageLogic.matchesSpec(stack, JewelryResettingStationMenu.this.settings.fuelSpec());
+            }
+
+            @Override
+            public void setChanged() {
+                super.setChanged();
+                refreshResultSlot();
             }
         });
 
@@ -146,6 +169,31 @@ public class JewelryResettingStationMenu extends AbstractContainerMenu {
             @Override
             public boolean mayPlace(ItemStack stack) {
                 return false;
+            }
+
+            @Override
+            public void setChanged() {
+                super.setChanged();
+                refreshResultSlot();
+            }
+        });
+
+        // 槽位 5：右侧重铸成品输出槽（仅满足全部重铸条件时产出实际成品，支持左键/Shift+左键直接重铸并取出，不存入方块实体）
+        this.addSlot(new Slot(this.resultContainer, 0, 145, 23) {
+            @Override
+            public boolean mayPlace(ItemStack stack) {
+                return false;
+            }
+
+            @Override
+            public boolean mayPickup(Player player) {
+                return canReset() && !getPreviewResultStack().isEmpty();
+            }
+
+            @Override
+            public void onTake(Player player, ItemStack stack) {
+                super.onTake(player, stack);
+                handleTakeResult(player);
             }
         });
 
@@ -159,6 +207,9 @@ public class JewelryResettingStationMenu extends AbstractContainerMenu {
         for (int col = 0; col < 9; col++) {
             this.addSlot(new Slot(playerInventory, col, 8 + col * 18, 158));
         }
+
+        clampSelectedPartIndex();
+        refreshResultSlot();
     }
 
     public ResettingSettings getSettings() {
@@ -305,6 +356,61 @@ public class JewelryResettingStationMenu extends AbstractContainerMenu {
         return evaluateStatus() == ResetStatus.READY;
     }
 
+    // 同步右侧重铸成品槽：仅满足全部重铸条件时放入真实成品，未就绪时保持空槽防止未付费取出与刷物品
+    public void refreshResultSlot() {
+        ItemStack desired = canReset() ? getPreviewResultStack() : ItemStack.EMPTY;
+        ItemStack current = this.resultContainer.getItem(0);
+        if (!ItemStack.matches(current, desired)) {
+            this.resultContainer.setItem(0, desired);
+        }
+    }
+
+    @Override
+    public void broadcastChanges() {
+        refreshResultSlot();
+        super.broadcastChanges();
+    }
+
+    @Override
+    public void slotsChanged(Container container) {
+        super.slotsChanged(container);
+        if (container == this.stationContainer) {
+            clampSelectedPartIndex();
+            refreshResultSlot();
+        }
+    }
+
+    @Override
+    public void setData(int id, int data) {
+        super.setData(id, data);
+        refreshResultSlot();
+    }
+
+    @Override
+    public boolean canTakeItemForPickAll(ItemStack stack, Slot slot) {
+        return slot.container != this.resultContainer && super.canTakeItemForPickAll(stack, slot);
+    }
+
+    @Override
+    public void clicked(int slotId, int button, ContainerInput input, Player player) {
+        if (slotId == SLOT_RESULT) {
+            refreshResultSlot();
+        }
+        super.clicked(slotId, button, input, player);
+    }
+
+    private void handleTakeResult(Player player) {
+        if (player instanceof ServerPlayer serverPlayer) {
+            executeReset(serverPlayer, false);
+            return;
+        }
+        // 客户端预测：取出重铸成品后立刻清空原饰品槽与输出槽，由服务端随后同步精确材料与返还槽状态
+        if (canReset()) {
+            this.stationContainer.setItem(SLOT_JEWELRY, ItemStack.EMPTY);
+            refreshResultSlot();
+        }
+    }
+
     @Override
     public boolean clickMenuButton(Player player, int id) {
         if (id >= BUTTON_SELECT_PART_BASE) {
@@ -312,6 +418,7 @@ public class JewelryResettingStationMenu extends AbstractContainerMenu {
             List<PartIngredient> parts = getOrderedParts();
             if (targetIdx >= 0 && targetIdx < parts.size()) {
                 this.selectedPartIndex.set(targetIdx);
+                refreshResultSlot();
                 this.broadcastChanges();
                 return true;
             }
@@ -323,6 +430,11 @@ public class JewelryResettingStationMenu extends AbstractContainerMenu {
         if (!(player instanceof ServerPlayer serverPlayer)) {
             return canReset();
         }
+        return executeReset(serverPlayer, true);
+    }
+
+    // 服务端权威执行重铸：keepInPlace=true 时原地更新槽位 0（按钮重铸，方便连续换多部件）；false 时清空槽位 0（成品已被玩家从右侧槽直接取走）
+    private boolean executeReset(ServerPlayer serverPlayer, boolean keepInPlace) {
         if (!canReset()) {
             return false;
         }
@@ -380,8 +492,8 @@ public class JewelryResettingStationMenu extends AbstractContainerMenu {
             }
         }
 
-        // 4. 原地更新槽位 0 中的饰品（保留自定义名称、附魔等组件，方便连续替换多部件）
-        this.stationContainer.setItem(SLOT_JEWELRY, updatedJewelry);
+        // 4. 按模式更新或清空槽位 0 中的原饰品
+        this.stationContainer.setItem(SLOT_JEWELRY, keepInPlace ? updatedJewelry : ItemStack.EMPTY);
 
         // 5. 若有旧材料返还则写入槽位 4
         if (!actualRefund.isEmpty()) {
@@ -389,12 +501,13 @@ public class JewelryResettingStationMenu extends AbstractContainerMenu {
         }
         this.stationContainer.setChanged();
 
-        // 6. 播放珠宝工艺与锻造台镶嵌音效
+        // 6. 播放珠宝工艺与锻造台重铸音效
         this.access.execute((level, pos) -> {
             level.playSound(null, pos, SoundRegistry.JEWELCRAFT.get(), SoundSource.BLOCKS, 0.9F, 1.0F + level.getRandom().nextFloat() * 0.14F);
             level.playSound(null, pos, SoundEvents.SMITHING_TABLE_USE, SoundSource.BLOCKS, 0.55F, 1.15F + level.getRandom().nextFloat() * 0.12F);
         });
 
+        refreshResultSlot();
         this.broadcastChanges();
         return true;
     }
@@ -407,9 +520,22 @@ public class JewelryResettingStationMenu extends AbstractContainerMenu {
             ItemStack stackInSlot = slot.getItem();
             originalCopy = stackInSlot.copy();
 
-            int playerInvStart = CONTAINER_SLOT_COUNT;
+            int playerInvStart = MENU_SLOT_COUNT;
             int playerHotbarStart = playerInvStart + 27;
             int playerInvEnd = playerHotbarStart + 9;
+
+            if (index == SLOT_RESULT) {
+                if (!canReset()) {
+                    return ItemStack.EMPTY;
+                }
+                if (!this.moveItemStackTo(stackInSlot, playerInvStart, playerInvEnd, true)) {
+                    return ItemStack.EMPTY;
+                }
+                slot.onQuickCraft(stackInSlot, originalCopy);
+                slot.setByPlayer(ItemStack.EMPTY);
+                slot.onTake(player, originalCopy);
+                return ItemStack.EMPTY;
+            }
 
             if (index < CONTAINER_SLOT_COUNT) {
                 if (!this.moveItemStackTo(stackInSlot, playerInvStart, playerInvEnd, true)) {
@@ -452,6 +578,7 @@ public class JewelryResettingStationMenu extends AbstractContainerMenu {
                 return ItemStack.EMPTY;
             }
             slot.onTake(player, stackInSlot);
+            refreshResultSlot();
         }
         return originalCopy;
     }
