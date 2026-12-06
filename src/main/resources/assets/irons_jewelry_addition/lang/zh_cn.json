@@ -72,7 +72,7 @@
   "ui.irons_jewelry_addition.resetting.caption_refund_full": "返还槽空间不足，请先取出旧材料",
   "ui.irons_jewelry_addition.resetting.caption_invalid": "该饰品数据不完整，无法重铸",
   "ui.irons_jewelry_addition.resetting.preview_title": "重铸成品预览",
-  "ui.irons_jewelry_addition.resetting.preview_empty_hint": "放入饰品与适用的新材料后可在此查看重铸效果",
+  "ui.irons_jewelry_addition.resetting.preview_empty_hint": "放入饰品与适用的新材料后可在此预览重铸效果，就绪时左键可直接取出成品",
   "ui.irons_jewelry_addition.resetting.slot_jewelry": "饰品重铸槽",
   "ui.irons_jewelry_addition.resetting.slot_jewelry_hint": "放入成品饰品后点击右侧部件格选择要替换的部件",
   "ui.irons_jewelry_addition.resetting.slot_material": "新替换材料槽",
