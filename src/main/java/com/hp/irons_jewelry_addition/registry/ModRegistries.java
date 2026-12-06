@@ -11,7 +11,6 @@ import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.CreativeModeTabs;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -21,12 +20,12 @@ import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import net.neoforged.neoforge.common.extensions.IMenuTypeExtension;
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
-import net.neoforged.neoforge.items.wrapper.InvWrapper;
-import net.neoforged.neoforge.items.wrapper.SidedInvWrapper;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
+import net.neoforged.neoforge.transfer.item.VanillaContainerWrapper;
+import net.neoforged.neoforge.transfer.item.WorldlyContainerWrapper;
 
 // 统一注册本附属新增的方块、方块实体、物品、容器菜单、物品能力与专属创造模式物品栏。
 public final class ModRegistries {
@@ -36,24 +35,23 @@ public final class ModRegistries {
     public static final DeferredRegister<MenuType<?>> MENUS = DeferredRegister.create(Registries.MENU, IronsJewelryAddition.MOD_ID);
     public static final DeferredRegister<CreativeModeTab> CREATIVE_TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, IronsJewelryAddition.MOD_ID);
 
-    // 饰品拆解台方块（属性对齐原版饰品台 SMITHING_TABLE）
+    // 饰品拆解台方块（属性对齐原版饰品台 SMITHING_TABLE，registerBlock 自动注入 setId）
     public static final DeferredBlock<JewelrySalvageStationBlock> JEWELRY_SALVAGE_STATION_BLOCK = BLOCKS.registerBlock(
             "jewelry_salvage_station",
             JewelrySalvageStationBlock::new,
-            BlockBehaviour.Properties.ofFullCopy(Blocks.SMITHING_TABLE)
+            () -> BlockBehaviour.Properties.ofFullCopy(Blocks.SMITHING_TABLE)
     );
 
     // 饰品拆解台持久化方块实体
-    @SuppressWarnings("DataFlowIssue")
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<JewelrySalvageStationBlockEntity>> JEWELRY_SALVAGE_STATION_BLOCK_ENTITY = BLOCK_ENTITIES.register(
             "jewelry_salvage_station",
-            () -> BlockEntityType.Builder.of(
+            () -> new BlockEntityType<>(
                     JewelrySalvageStationBlockEntity::new,
                     JEWELRY_SALVAGE_STATION_BLOCK.get()
-            ).build(null)
+            )
     );
 
-    // 饰品拆解台方块物品
+    // 饰品拆解台方块物品（registerSimpleBlockItem 自动注入 setId 与 useBlockDescriptionPrefix）
     public static final DeferredItem<BlockItem> JEWELRY_SALVAGE_STATION_ITEM = ITEMS.registerSimpleBlockItem(
             "jewelry_salvage_station",
             JEWELRY_SALVAGE_STATION_BLOCK
@@ -63,7 +61,7 @@ public final class ModRegistries {
     public static final DeferredItem<JewelerPliersItem> JEWELER_PLIERS_ITEM = ITEMS.registerItem(
             "jeweler_pliers",
             JewelerPliersItem::new,
-            new Item.Properties().durability(64)
+            properties -> properties.durability(64)
     );
 
     // 饰品拆解台容器菜单类型（支持通过扩展缓冲区同步服务端配置）
@@ -107,11 +105,13 @@ public final class ModRegistries {
     }
 
     private static void registerCapabilities(RegisterCapabilitiesEvent event) {
-        // 注册方块物品能力，使原版漏斗与第三方物流管道均能按面规则注入与抽出
+        // 注册 26.1.2 物品传输能力，使原版漏斗与第三方物流管道均能按面规则注入与抽出
         event.registerBlockEntity(
-                Capabilities.ItemHandler.BLOCK,
+                Capabilities.Item.BLOCK,
                 JEWELRY_SALVAGE_STATION_BLOCK_ENTITY.get(),
-                (blockEntity, side) -> side == null ? new InvWrapper(blockEntity) : new SidedInvWrapper(blockEntity, side)
+                (blockEntity, side) -> side == null
+                        ? VanillaContainerWrapper.of(blockEntity)
+                        : new WorldlyContainerWrapper(blockEntity, side)
         );
     }
 }

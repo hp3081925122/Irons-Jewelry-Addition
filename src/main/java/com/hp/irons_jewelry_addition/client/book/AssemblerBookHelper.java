@@ -1,5 +1,6 @@
 package com.hp.irons_jewelry_addition.client.book;
 
+import io.redspace.ironsjewelry.client.TooltipRenderUtil;
 import io.redspace.ironsjewelry.core.data.PatternDefinition;
 import io.redspace.ironsjewelry.item.book.GuideBookScreen;
 import io.redspace.ironsjewelry.item.book.GuideBookState;
@@ -10,12 +11,12 @@ import io.redspace.ironsjewelry.registry.ItemRegistry;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.screens.inventory.tooltip.TooltipRenderUtil;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.core.Holder;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.ARGB;
 import net.minecraft.world.item.ItemStack;
 
 import java.util.ArrayList;
@@ -49,7 +50,7 @@ public final class AssemblerBookHelper {
             return originalState;
         }
         var patternRegistry = IronsJewelryRegistries.patternRegistry(Minecraft.getInstance().level.registryAccess());
-        List<Holder.Reference<PatternDefinition>> sortedPatterns = patternRegistry.holders()
+        List<Holder.Reference<PatternDefinition>> sortedPatterns = patternRegistry.listElements()
                 .sorted(Comparator.comparing(holder -> Component.translatable(holder.value().descriptionId()).getString()))
                 .toList();
         if (sortedPatterns.isEmpty()) {
@@ -61,8 +62,10 @@ public final class AssemblerBookHelper {
         for (Holder.Reference<PatternDefinition> holder : sortedPatterns) {
             PatternAssemblerPage page = new PatternAssemblerPage(ownerScreen, screenBridge, holder);
             assemblerPages.add(page);
-            screenBridge.ija$registerAssemblerPage(holder.key().location(), page);
+            screenBridge.ija$registerAssemblerPage(holder.key().identifier(), page);
         }
+
+        int selectedYellow = ARGB.opaque(ChatFormatting.YELLOW.getColor());
 
         // 2. 完全复用原版指南书的 Patterns 目录网格布局，生成「蓝图预组装」类型选择页。
         List<Function<GuideBookScreen.TableOfContentsPage.EntryPreparation, GuideBookButton>> tocEntries = new ArrayList<>(assemblerPages.size());
@@ -76,8 +79,8 @@ public final class AssemblerBookHelper {
                     prep.width(),
                     prep.height(),
                     Component.translatable(pattern.value().descriptionId()),
-                    0xFF000000,
-                    ChatFormatting.YELLOW.getColor(),
+                    ARGB.black(255),
+                    selectedYellow,
                     icons,
                     state -> ((GuideBookStateBridge) state).ija$navigateToObject(page)
             ));
@@ -118,8 +121,8 @@ public final class AssemblerBookHelper {
                         entryWidth,
                         entryHeight,
                         Component.translatable("ui.irons_jewelry_addition.guide_book.assembler_entry"),
-                        0xFF000000,
-                        ChatFormatting.YELLOW.getColor(),
+                        ARGB.black(255),
+                        selectedYellow,
                         List.of(ItemRegistry.JEWELCRAFTING_STATION_BLOCK_ITEM.get().getDefaultInstance()),
                         state -> ((GuideBookStateBridge) state).ija$navigateToObject(targetFirstPage)
                 ));
@@ -134,7 +137,7 @@ public final class AssemblerBookHelper {
 
     // 在原版 Patterns 蓝图详情页左下角绘制快捷跳转按钮。
     public static void renderPatternJumpButton(
-            GuiGraphics guiGraphics,
+            GuiGraphicsExtractor guiGraphics,
             GuideBookScreenBridge screenBridge,
             PatternPageBridge patternPage,
             int mouseX,
@@ -150,28 +153,28 @@ public final class AssemblerBookHelper {
         int bg = hovered ? 0xEE59402F : 0xDD38221A;
         int borderTop = hovered ? 0xFFFFE58F : 0xFFE0CA9F;
         int borderBottom = hovered ? 0xFFCFA862 : 0xFFA09172;
-        guiGraphics.drawManaged(() -> TooltipRenderUtil.renderTooltipBackground(
-                guiGraphics, x + 2, y + 2, JUMP_BTN_WIDTH - 4, JUMP_BTN_HEIGHT - 4, 0,
+        TooltipRenderUtil.renderTooltipBackground(
+                guiGraphics, x + 2, y + 2, JUMP_BTN_WIDTH - 4, JUMP_BTN_HEIGHT - 4,
                 bg, bg, borderTop, borderBottom
-        ));
+        );
 
         // 左侧绘制微缩饰品台图标，右侧居中显示按钮文字。
-        guiGraphics.pose().pushPose();
-        guiGraphics.pose().translate(x + 3, y + 2, 0);
-        guiGraphics.pose().scale(0.68f, 0.68f, 1.0f);
-        guiGraphics.renderItem(ItemRegistry.JEWELCRAFTING_STATION_BLOCK_ITEM.get().getDefaultInstance(), 0, 0);
-        guiGraphics.pose().popPose();
+        guiGraphics.pose().pushMatrix();
+        guiGraphics.pose().translate(x + 3, y + 2);
+        guiGraphics.pose().scale(0.68f, 0.68f);
+        guiGraphics.item(ItemRegistry.JEWELCRAFTING_STATION_BLOCK_ITEM.get().getDefaultInstance(), 0, 0);
+        guiGraphics.pose().popMatrix();
 
         Component label = Component.translatable("ui.irons_jewelry_addition.pattern_jump_button");
         int textAreaX = x + 16;
         int textAreaWidth = JUMP_BTN_WIDTH - 19;
         int labelWidth = font.width(label);
         float scale = labelWidth > textAreaWidth ? textAreaWidth / (float) labelWidth : 1.0f;
-        guiGraphics.pose().pushPose();
-        guiGraphics.pose().translate(textAreaX + textAreaWidth / 2.0f, y + (JUMP_BTN_HEIGHT - font.lineHeight * scale) / 2.0f + 0.5f, 0);
-        guiGraphics.pose().scale(scale, scale, 1.0f);
-        guiGraphics.drawString(font, label, -labelWidth / 2, 0, hovered ? 0xFFFFE58F : 0xFFF3E7D3, true);
-        guiGraphics.pose().popPose();
+        guiGraphics.pose().pushMatrix();
+        guiGraphics.pose().translate(textAreaX + textAreaWidth / 2.0f, y + (JUMP_BTN_HEIGHT - font.lineHeight * scale) / 2.0f + 0.5f);
+        guiGraphics.pose().scale(scale, scale);
+        guiGraphics.text(font, label, -labelWidth / 2, 0, hovered ? 0xFFFFE58F : 0xFFF3E7D3, true);
+        guiGraphics.pose().popMatrix();
     }
 
     // 处理原版 Patterns 蓝图详情页左下角快捷跳转按钮点击，直接跳转到对应蓝图的预组装页。

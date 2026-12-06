@@ -10,11 +10,12 @@ import io.redspace.ironsjewelry.core.data.PatternDefinition;
 import io.redspace.ironsjewelry.item.book.GuideBookScreen;
 import io.redspace.ironsjewelry.item.book.GuideBookState;
 import io.redspace.ironsjewelry.item.book.buttons.GuideBookButton;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.core.Holder;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -42,12 +43,12 @@ public abstract class GuideBookScreenMixin extends Screen implements GuideBookSc
     GuideBookState bookState;
 
     @Shadow(remap = false)
-    private void drawLine(GuiGraphics graphics, int thickness, int startX, int startY, int endX, int endY, int startColor, int endColor) {
+    private void drawLine(GuiGraphicsExtractor graphics, int thickness, int startX, int startY, int endX, int endY, int startColor, int endColor) {
         throw new AssertionError();
     }
 
     @Shadow(remap = false)
-    private int generateTextColor(ResourceLocation palette) {
+    private int generateTextColor(Identifier palette) {
         throw new AssertionError();
     }
 
@@ -63,7 +64,7 @@ public abstract class GuideBookScreenMixin extends Screen implements GuideBookSc
     // 必须懒初始化：原类字段 createGuidebookState() 早于 Mixin 字段初始化执行。
     @Unique
     @Nullable
-    private Map<ResourceLocation, PatternAssemblerPage> ija$assemblerPages;
+    private Map<Identifier, PatternAssemblerPage> ija$assemblerPages;
 
     protected GuideBookScreenMixin(Component title) {
         super(title);
@@ -83,8 +84,8 @@ public abstract class GuideBookScreenMixin extends Screen implements GuideBookSc
         cir.setReturnValue(extended);
     }
 
-    @Inject(method = "render", at = @At("TAIL"))
-    private void ija$renderOverlay(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick, CallbackInfo ci) {
+    @Inject(method = "extractRenderState", at = @At("TAIL"))
+    private void ija$renderOverlay(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTick, CallbackInfo ci) {
         Object current = ija$currentPage();
         if (current instanceof PatternPageBridge patternPage) {
             AssemblerBookHelper.renderPatternJumpButton(guiGraphics, this, patternPage, mouseX, mouseY);
@@ -94,14 +95,14 @@ public abstract class GuideBookScreenMixin extends Screen implements GuideBookSc
     }
 
     @Inject(method = "mouseClicked", at = @At("HEAD"), cancellable = true)
-    private void ija$onMouseClicked(double mouseX, double mouseY, int button, CallbackInfoReturnable<Boolean> cir) {
+    private void ija$onMouseClicked(MouseButtonEvent event, boolean doubleClick, CallbackInfoReturnable<Boolean> cir) {
         Object current = ija$currentPage();
         if (current instanceof AssemblerInteractivePage interactivePage) {
-            if (interactivePage.ija$handleMouseClicked(mouseX, mouseY, button)) {
+            if (interactivePage.ija$handleMouseClicked(event.x(), event.y(), event.button())) {
                 cir.setReturnValue(true);
             }
         } else if (current instanceof PatternPageBridge patternPage) {
-            if (AssemblerBookHelper.handlePatternJumpClick(this, patternPage, mouseX, mouseY, button)) {
+            if (AssemblerBookHelper.handlePatternJumpClick(this, patternPage, event.x(), event.y(), event.button())) {
                 cir.setReturnValue(true);
             }
         }
@@ -117,23 +118,23 @@ public abstract class GuideBookScreenMixin extends Screen implements GuideBookSc
     }
 
     @Override
-    public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
+    public boolean mouseDragged(MouseButtonEvent event, double dragX, double dragY) {
         Object current = ija$currentPage();
         if (current instanceof AssemblerInteractivePage interactivePage
-                && interactivePage.ija$handleMouseDragged(mouseX, mouseY, button, dragX, dragY)) {
+                && interactivePage.ija$handleMouseDragged(event.x(), event.y(), event.button(), dragX, dragY)) {
             return true;
         }
-        return super.mouseDragged(mouseX, mouseY, button, dragX, dragY);
+        return super.mouseDragged(event, dragX, dragY);
     }
 
     @Override
-    public boolean mouseReleased(double mouseX, double mouseY, int button) {
+    public boolean mouseReleased(MouseButtonEvent event) {
         Object current = ija$currentPage();
         if (current instanceof AssemblerInteractivePage interactivePage
-                && interactivePage.ija$handleMouseReleased(mouseX, mouseY, button)) {
+                && interactivePage.ija$handleMouseReleased(event.x(), event.y(), event.button())) {
             return true;
         }
-        return super.mouseReleased(mouseX, mouseY, button);
+        return super.mouseReleased(event);
     }
 
     @Unique
@@ -165,13 +166,13 @@ public abstract class GuideBookScreenMixin extends Screen implements GuideBookSc
 
     @Override
     @Unique
-    public void ija$drawLine(GuiGraphics graphics, int thickness, int startX, int startY, int endX, int endY, int startColor, int endColor) {
+    public void ija$drawLine(GuiGraphicsExtractor graphics, int thickness, int startX, int startY, int endX, int endY, int startColor, int endColor) {
         this.drawLine(graphics, thickness, startX, startY, endX, endY, startColor, endColor);
     }
 
     @Override
     @Unique
-    public int ija$generateTextColor(ResourceLocation palette) {
+    public int ija$generateTextColor(Identifier palette) {
         return this.generateTextColor(palette);
     }
 
@@ -186,7 +187,7 @@ public abstract class GuideBookScreenMixin extends Screen implements GuideBookSc
     }
 
     @Unique
-    private Map<ResourceLocation, PatternAssemblerPage> ija$getAssemblerPageMap() {
+    private Map<Identifier, PatternAssemblerPage> ija$getAssemblerPageMap() {
         if (this.ija$assemblerPages == null) {
             this.ija$assemblerPages = new HashMap<>();
         }
@@ -195,7 +196,7 @@ public abstract class GuideBookScreenMixin extends Screen implements GuideBookSc
 
     @Override
     @Unique
-    public void ija$registerAssemblerPage(ResourceLocation patternId, PatternAssemblerPage page) {
+    public void ija$registerAssemblerPage(Identifier patternId, PatternAssemblerPage page) {
         ija$getAssemblerPageMap().put(patternId, page);
     }
 
@@ -206,6 +207,6 @@ public abstract class GuideBookScreenMixin extends Screen implements GuideBookSc
         if (pattern == null || pattern.unwrapKey().isEmpty()) {
             return null;
         }
-        return ija$getAssemblerPageMap().get(pattern.unwrapKey().get().location());
+        return ija$getAssemblerPageMap().get(pattern.unwrapKey().get().identifier());
     }
 }

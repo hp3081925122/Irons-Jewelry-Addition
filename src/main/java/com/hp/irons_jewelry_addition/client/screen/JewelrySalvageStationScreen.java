@@ -5,11 +5,12 @@ import com.hp.irons_jewelry_addition.block.JewelrySalvageStationMenu;
 import com.hp.irons_jewelry_addition.salvage.SalvageLogic;
 import com.hp.irons_jewelry_addition.salvage.SalvageSettings;
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
 import org.jetbrains.annotations.NotNull;
@@ -19,7 +20,7 @@ import java.util.List;
 
 // 饰品拆解台客户端界面：展示输入槽空槽剪影、拆解按钮、实时返还产物预览及透明提示。
 public class JewelrySalvageStationScreen extends AbstractContainerScreen<JewelrySalvageStationMenu> {
-    private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(
+    private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(
             IronsJewelryAddition.MOD_ID,
             "textures/gui/jewelry_salvage_station.png"
     );
@@ -32,9 +33,7 @@ public class JewelrySalvageStationScreen extends AbstractContainerScreen<Jewelry
     private SalvageActionButton salvageButton;
 
     public JewelrySalvageStationScreen(JewelrySalvageStationMenu menu, Inventory playerInventory, Component title) {
-        super(menu, playerInventory, title);
-        this.imageWidth = 176;
-        this.imageHeight = 166;
+        super(menu, playerInventory, title, 176, 166);
         this.titleLabelX = 8;
         this.titleLabelY = 6;
         this.inventoryLabelX = 8;
@@ -74,39 +73,39 @@ public class JewelrySalvageStationScreen extends AbstractContainerScreen<Jewelry
     }
 
     @Override
-    public void render(@NotNull GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
+    public void extractRenderState(@NotNull GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTick) {
         updateButtonState();
-        super.render(guiGraphics, mouseX, mouseY, partialTick);
-        this.renderTooltip(guiGraphics, mouseX, mouseY);
+        super.extractRenderState(guiGraphics, mouseX, mouseY, partialTick);
     }
 
     @Override
-    protected void renderBg(@NotNull GuiGraphics guiGraphics, float partialTick, int mouseX, int mouseY) {
+    public void extractBackground(@NotNull GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTick) {
+        super.extractBackground(guiGraphics, mouseX, mouseY, partialTick);
         int x = this.leftPos;
         int y = this.topPos;
-        guiGraphics.blit(TEXTURE, x, y, 0, 0, this.imageWidth, this.imageHeight);
+        guiGraphics.blit(RenderPipelines.GUI_TEXTURED, TEXTURE, x, y, 0.0F, 0.0F, this.imageWidth, this.imageHeight, 256, 256);
 
         // 三个输入槽为空时渲染对应的淡色轮廓剪影
         if (!this.menu.getSlot(JewelrySalvageStationMenu.SLOT_JEWELRY).hasItem()) {
-            guiGraphics.blit(TEXTURE, x + 28, y + 21, 176, 16, 16, 16);
+            guiGraphics.blit(RenderPipelines.GUI_TEXTURED, TEXTURE, x + 28, y + 21, 176.0F, 16.0F, 16, 16, 256, 256);
         }
         if (!this.menu.getSlot(JewelrySalvageStationMenu.SLOT_TOOL).hasItem()) {
-            guiGraphics.blit(TEXTURE, x + 13, y + 45, 192, 16, 16, 16);
+            guiGraphics.blit(RenderPipelines.GUI_TEXTURED, TEXTURE, x + 13, y + 45, 192.0F, 16.0F, 16, 16, 256, 256);
         }
         if (!this.menu.getSlot(JewelrySalvageStationMenu.SLOT_FUEL).hasItem()) {
-            guiGraphics.blit(TEXTURE, x + 43, y + 45, 208, 16, 16, 16);
+            guiGraphics.blit(RenderPipelines.GUI_TEXTURED, TEXTURE, x + 43, y + 45, 208.0F, 16.0F, 16, 16, 256, 256);
         }
 
         // 就绪时点亮中央金色拆解箭头
         if (this.menu.canSalvage()) {
-            guiGraphics.blit(TEXTURE, x + 74, y + 22, 176, 0, 22, 15);
+            guiGraphics.blit(RenderPipelines.GUI_TEXTURED, TEXTURE, x + 74, y + 22, 176.0F, 0.0F, 22, 15, 256, 256);
         }
 
         // 输出槽为空且放入了有效饰品时，在输出格渲染半透明的预计返还产物预览
         renderGhostOutputPreview(guiGraphics);
     }
 
-    private void renderGhostOutputPreview(GuiGraphics guiGraphics) {
+    private void renderGhostOutputPreview(GuiGraphicsExtractor guiGraphics) {
         if (!this.menu.isOutputAreaEmpty()) {
             return;
         }
@@ -122,32 +121,29 @@ public class JewelrySalvageStationScreen extends AbstractContainerScreen<Jewelry
             int sx = this.leftPos + slot.x;
             int sy = this.topPos + slot.y;
 
-            guiGraphics.renderFakeItem(entry.templateStack(), sx, sy);
+            guiGraphics.fakeItem(entry.templateStack(), sx, sy);
 
             // 叠加轻微深靛蓝半透明遮罩，明确区分“预览虚影”与“已产出的真实物品”
-            guiGraphics.pose().pushPose();
-            guiGraphics.pose().translate(0.0F, 0.0F, 200.0F);
             guiGraphics.fill(sx, sy, sx + 16, sy + 16, 0x70202C46);
 
             String label = entry.minCount() == entry.maxCount()
                     ? String.valueOf(entry.minCount())
                     : entry.minCount() + "~" + entry.maxCount();
             int textWidth = this.font.width(label);
-            guiGraphics.drawString(this.font, label, sx + 17 - textWidth, sy + 9, 0xFFF2D27A, true);
-            guiGraphics.pose().popPose();
+            guiGraphics.text(this.font, label, sx + 17 - textWidth, sy + 9, 0xFFF2D27A, true);
         }
     }
 
     @Override
-    protected void renderLabels(@NotNull GuiGraphics guiGraphics, int mouseX, int mouseY) {
+    protected void extractLabels(@NotNull GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY) {
         // 顶部蓝色边框底色上使用浅银白色标题并带投影，保证清晰可读；下方灰色背包区保持原版深灰文字
-        guiGraphics.drawString(this.font, this.title, this.titleLabelX, this.titleLabelY, 0xE8EEF8, true);
-        guiGraphics.drawString(this.font, this.playerInventoryTitle, this.inventoryLabelX, this.inventoryLabelY, 0x404040, false);
+        guiGraphics.text(this.font, this.title, this.titleLabelX, this.titleLabelY, 0xFFE8EEF8, true);
+        guiGraphics.text(this.font, this.playerInventoryTitle, this.inventoryLabelX, this.inventoryLabelY, 0xFF404040, false);
     }
 
     @Override
-    protected void renderTooltip(@NotNull GuiGraphics guiGraphics, int mouseX, int mouseY) {
-        super.renderTooltip(guiGraphics, mouseX, mouseY);
+    protected void extractTooltip(@NotNull GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY) {
+        super.extractTooltip(guiGraphics, mouseX, mouseY);
         if (!this.menu.getCarried().isEmpty()) {
             return;
         }
@@ -159,7 +155,7 @@ public class JewelrySalvageStationScreen extends AbstractContainerScreen<Jewelry
         int slotIdx = this.hoveredSlot.index;
         SalvageSettings settings = this.menu.getSettings();
         if (slotIdx == JewelrySalvageStationMenu.SLOT_JEWELRY) {
-            guiGraphics.renderComponentTooltip(this.font, List.of(
+            guiGraphics.setComponentTooltipForNextFrame(this.font, List.of(
                     Component.translatable("ui.irons_jewelry_addition.salvage.slot_jewelry").withStyle(ChatFormatting.GOLD),
                     Component.translatable("ui.irons_jewelry_addition.salvage.slot_jewelry_hint").withStyle(ChatFormatting.GRAY)
             ), mouseX, mouseY);
@@ -175,7 +171,7 @@ public class JewelrySalvageStationScreen extends AbstractContainerScreen<Jewelry
             } else {
                 lines.add(Component.translatable("ui.irons_jewelry_addition.salvage.slot_disabled").withStyle(ChatFormatting.DARK_GRAY));
             }
-            guiGraphics.renderComponentTooltip(this.font, lines, mouseX, mouseY);
+            guiGraphics.setComponentTooltipForNextFrame(this.font, lines, mouseX, mouseY);
         } else if (slotIdx == JewelrySalvageStationMenu.SLOT_FUEL) {
             List<Component> lines = new ArrayList<>();
             lines.add(Component.translatable("ui.irons_jewelry_addition.salvage.slot_fuel").withStyle(ChatFormatting.GOLD));
@@ -188,7 +184,7 @@ public class JewelrySalvageStationScreen extends AbstractContainerScreen<Jewelry
             } else {
                 lines.add(Component.translatable("ui.irons_jewelry_addition.salvage.slot_disabled").withStyle(ChatFormatting.DARK_GRAY));
             }
-            guiGraphics.renderComponentTooltip(this.font, lines, mouseX, mouseY);
+            guiGraphics.setComponentTooltipForNextFrame(this.font, lines, mouseX, mouseY);
         } else if (slotIdx >= JewelrySalvageStationMenu.OUTPUT_SLOT_START
                 && slotIdx < JewelrySalvageStationMenu.CONTAINER_SLOT_COUNT
                 && this.menu.isOutputAreaEmpty()) {
@@ -218,7 +214,7 @@ public class JewelrySalvageStationScreen extends AbstractContainerScreen<Jewelry
                     ).withStyle(ChatFormatting.GRAY));
                 }
                 lines.add(Component.translatable("ui.irons_jewelry_addition.salvage.preview_click_hint").withStyle(ChatFormatting.DARK_AQUA));
-                guiGraphics.renderComponentTooltip(this.font, lines, mouseX, mouseY);
+                guiGraphics.setComponentTooltipForNextFrame(this.font, lines, mouseX, mouseY);
             }
         }
     }
@@ -230,31 +226,30 @@ public class JewelrySalvageStationScreen extends AbstractContainerScreen<Jewelry
         }
 
         @Override
-        protected void renderWidget(@NotNull GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
+        protected void extractContents(@NotNull GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTick) {
             // 仅渲染按钮底图，再自行居中缩放绘制文字
-            guiGraphics.setColor(1.0F, 1.0F, 1.0F, this.alpha);
-            guiGraphics.blitSprite(SPRITES.get(this.active, this.isHoveredOrFocused()), this.getX(), this.getY(), this.getWidth(), this.getHeight());
-            guiGraphics.setColor(1.0F, 1.0F, 1.0F, 1.0F);
+            this.extractDefaultSprite(guiGraphics);
 
             Component msg = this.getMessage();
             int rawWidth = JewelrySalvageStationScreen.this.font.width(msg);
             int maxTextWidth = this.getWidth() - 6;
             float scale = rawWidth > maxTextWidth && rawWidth > 0 ? (float) maxTextWidth / (float) rawWidth : 1.0F;
-            int color = this.active ? (this.isHoveredOrFocused() ? 0xFFFFE08A : 0xFFFFFF) : 0xA0A0A0;
+            int color = this.active ? (this.isHoveredOrFocused() ? 0xFFFFE08A : 0xFFFFFFFF) : 0xFFA0A0A0;
 
-            guiGraphics.pose().pushPose();
+            guiGraphics.pose().pushMatrix();
             float centerX = this.getX() + this.getWidth() / 2.0F;
             float centerY = this.getY() + this.getHeight() / 2.0F;
-            guiGraphics.pose().translate(centerX, centerY, 0.0F);
-            guiGraphics.pose().scale(scale, scale, 1.0F);
-            guiGraphics.drawCenteredString(
+            guiGraphics.pose().translate(centerX, centerY);
+            guiGraphics.pose().scale(scale, scale);
+            guiGraphics.text(
                     JewelrySalvageStationScreen.this.font,
                     msg,
-                    0,
+                    -rawWidth / 2,
                     -JewelrySalvageStationScreen.this.font.lineHeight / 2,
-                    color
+                    color,
+                    true
             );
-            guiGraphics.pose().popPose();
+            guiGraphics.pose().popMatrix();
         }
     }
 }

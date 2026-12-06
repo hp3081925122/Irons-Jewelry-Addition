@@ -1,10 +1,10 @@
-// 当前文件配置 1.21.1 NeoForge ModDevGradle 构建与 Iron's Gems 'n Jewelry / HPSlib 依赖。
+// 当前文件配置 26.1.2 NeoForge ModDevGradle 构建与 Iron's Gems 'n Jewelry / HPSlib 依赖。
 plugins {
     id 'java-library'
     id 'eclipse'
     id 'idea'
     id 'maven-publish'
-    id 'net.neoforged.moddev' version '2.0.141'
+    id 'net.neoforged.moddev' version '2.0.143'
 }
 
 version = project.mod_version
@@ -25,7 +25,7 @@ repositories {
         name = 'GeckoLib'
         url = 'https://dl.cloudsmith.io/public/geckolib3/geckolib/maven/'
         content {
-            includeGroup 'software.bernie.geckolib'
+            includeGroup 'com.geckolib'
         }
     }
     maven {
@@ -40,7 +40,7 @@ base {
     archivesName = "${project.mod_id}-${project.minecraft_version}-neoforge"
 }
 
-java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+java.toolchain.languageVersion = JavaLanguageVersion.of(25)
 
 neoForge {
     version = project.neo_version
@@ -60,6 +60,9 @@ neoForge {
             if (project.hasProperty('selfmcpWorld')) {
                 systemProperty 'selfmcp.world', project.property('selfmcpWorld').toString()
             }
+            if (project.hasProperty('selfmcpWidth') && project.hasProperty('selfmcpHeight')) {
+                programArguments.addAll '--width', project.property('selfmcpWidth').toString(), '--height', project.property('selfmcpHeight').toString()
+            }
         }
 
         server {
@@ -73,8 +76,13 @@ neoForge {
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
         }
 
-        data {
-            data()
+        clientData {
+            clientData()
+            programArguments.addAll '--mod', project.mod_id, '--all', '--output', file('src/generated/resources/').getAbsolutePath(), '--existing', file('src/main/resources/').getAbsolutePath()
+        }
+
+        serverData {
+            serverData()
             programArguments.addAll '--mod', project.mod_id, '--all', '--output', file('src/generated/resources/').getAbsolutePath(), '--existing', file('src/main/resources/').getAbsolutePath()
         }
     }
@@ -89,21 +97,27 @@ neoForge {
 sourceSets.main.resources { srcDir 'src/generated/resources' }
 
 dependencies {
+    implementation "net.neoforged:neoforge:${project.neo_version}"
+
     // 公共前置库 HPSlib，提供中英混排换行等通用工具。
     implementation "org.hp.hpslib:hpslib:${hpslib_version}"
 
-    // 目标主模组 Iron's Gems 'n Jewelry 及其官方必需前置链。
-    implementation "io.redspace:irons_jewelry:${irons_jewelry_version}"
-    implementation "io.redspace:irons_lib:${irons_lib_version}"
-    runtimeOnly "software.bernie.geckolib:geckolib-neoforge-${minecraft_version}:${geckolib_version}"
+    // 目标主模组 Iron's Gems 'n Jewelry 及其官方必需前置链（排除 irons_lib POM 中的非必需传递模组）。
+    implementation("io.redspace:irons_jewelry:${irons_jewelry_version}") {
+        exclude group: 'curse.maven', module: 'irons-artifice-1650193'
+    }
+    implementation("io.redspace:irons_lib:${irons_lib_version}") {
+        exclude group: 'curse.maven', module: 'irons-artifice-1650193'
+    }
+    runtimeOnly "com.geckolib:geckolib-neoforge-${minecraft_version}:${geckolib_version}"
     implementation "io.redspace:atlas_api:${atlas_api_version}"
     implementation "top.theillusivec4.curios:curios-neoforge:${curios_version}"
 
     // 保留模板内置的辅助开发依赖；Just Enough Characters 为客户端专用模组，runServer 时自动排除。
     if (!gradle.startParameter.taskNames.any { it.toLowerCase().contains('server') }) {
-        runtimeOnly "curse.maven:just-enough-characters-250702:8117474"
+        runtimeOnly "curse.maven:just-enough-characters-250702:8413185"
     }
-    runtimeOnly "curse.maven:jade-324717:8591319"
+    runtimeOnly "curse.maven:jade-324717:8651070"
 }
 
 tasks.withType(ProcessResources).configureEach {
@@ -143,6 +157,6 @@ publishing {
 }
 
 tasks.withType(JavaCompile).configureEach {
-    options.release = 21
+    options.release = 25
     options.encoding = 'UTF-8'
 }

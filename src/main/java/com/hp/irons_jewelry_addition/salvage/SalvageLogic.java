@@ -8,7 +8,7 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.RandomSource;
@@ -16,13 +16,11 @@ import net.minecraft.world.Container;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.crafting.Ingredient;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 
 // 饰品拆解核心逻辑：解析饰品配方部件、按材料合并计算返还数量、校验槽位容量与扣除耗材。
 public final class SalvageLogic {
@@ -76,18 +74,18 @@ public final class SalvageLogic {
             return false;
         }
         if (trimmed.startsWith("#")) {
-            ResourceLocation tagId = ResourceLocation.tryParse(trimmed.substring(1));
+            Identifier tagId = Identifier.tryParse(trimmed.substring(1));
             if (tagId == null) {
                 return false;
             }
             TagKey<Item> tagKey = TagKey.create(Registries.ITEM, tagId);
             return stack.is(tagKey);
         }
-        ResourceLocation itemId = ResourceLocation.tryParse(trimmed);
+        Identifier itemId = Identifier.tryParse(trimmed);
         if (itemId == null) {
             return false;
         }
-        ResourceLocation actualId = BuiltInRegistries.ITEM.getKey(stack.getItem());
+        Identifier actualId = BuiltInRegistries.ITEM.getKey(stack.getItem());
         return itemId.equals(actualId);
     }
 
@@ -112,7 +110,7 @@ public final class SalvageLogic {
             return;
         }
         if (stack.isDamageableItem()) {
-            stack.hurtAndBreak(cost, player.serverLevel(), player, broken -> {});
+            stack.hurtAndBreak(cost, player.level(), player, broken -> {});
         } else {
             stack.shrink(cost);
         }
@@ -144,11 +142,11 @@ public final class SalvageLogic {
         if (trimmed.startsWith("#")) {
             return Component.literal(trimmed);
         }
-        ResourceLocation id = ResourceLocation.tryParse(trimmed);
+        Identifier id = Identifier.tryParse(trimmed);
         if (id != null && BuiltInRegistries.ITEM.containsKey(id)) {
-            Item item = BuiltInRegistries.ITEM.get(id);
+            Item item = BuiltInRegistries.ITEM.getValue(id);
             if (item != Items.AIR) {
-                return item.getDescription();
+                return item.getName(item.getDefaultInstance());
             }
         }
         return Component.literal(trimmed);
@@ -338,17 +336,11 @@ public final class SalvageLogic {
     }
 
     private static ItemStack resolveRepresentativeStack(MaterialDefinition material) {
-        Optional<Ingredient> opt = material.ingredient();
-        if (opt.isEmpty()) {
-            return ItemStack.EMPTY;
-        }
-        ItemStack[] items = opt.get().getItems();
-        for (ItemStack candidate : items) {
-            if (!candidate.isEmpty()) {
-                return candidate.copyWithCount(1);
-            }
-        }
-        return ItemStack.EMPTY;
+        return material.getIngredientItems()
+                .map(holder -> new ItemStack(holder.value(), 1))
+                .filter(stack -> !stack.isEmpty())
+                .findFirst()
+                .orElse(ItemStack.EMPTY);
     }
 
     private static void appendSplitStacks(List<ItemStack> target, ItemStack template, int count) {

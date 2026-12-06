@@ -4,10 +4,10 @@ import io.redspace.ironsjewelry.core.data.PatternDefinition;
 import io.redspace.ironsjewelry.item.book.GuideBookScreen;
 import io.redspace.ironsjewelry.item.book.GuideBookState;
 import io.redspace.ironsjewelry.item.book.buttons.GuideBookButton;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.core.Holder;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
@@ -21,9 +21,9 @@ public interface GuideBookScreenBridge {
 
     GuideBookState ija$getBookState();
 
-    void ija$drawLine(GuiGraphics graphics, int thickness, int startX, int startY, int endX, int endY, int startColor, int endColor);
+    void ija$drawLine(GuiGraphicsExtractor graphics, int thickness, int startX, int startY, int endX, int endY, int startColor, int endColor);
 
-    int ija$generateTextColor(ResourceLocation palette);
+    int ija$generateTextColor(Identifier palette);
 
     List<GuideBookScreen.TableOfContentsPage> ija$createTableOfContentsPages(
             Component title,
@@ -31,7 +31,7 @@ public interface GuideBookScreenBridge {
             int width
     );
 
-    void ija$registerAssemblerPage(ResourceLocation patternId, PatternAssemblerPage page);
+    void ija$registerAssemblerPage(Identifier patternId, PatternAssemblerPage page);
 
     @Nullable
     PatternAssemblerPage ija$getAssemblerPage(Holder<PatternDefinition> pattern);

@@ -1,6 +1,7 @@
 package com.hp.irons_jewelry_addition.client.book;
 
 import io.redspace.ironsjewelry.IronsJewelry;
+import io.redspace.ironsjewelry.client.TooltipRenderUtil;
 import io.redspace.ironsjewelry.core.data.MaterialDefinition;
 import io.redspace.ironsjewelry.core.data.PartDefinition;
 import io.redspace.ironsjewelry.core.data.PartIngredient;
@@ -11,14 +12,14 @@ import io.redspace.ironsjewelry.item.book.buttons.GuideBookButton;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.screens.inventory.tooltip.TooltipRenderUtil;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.core.Holder;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
@@ -90,13 +91,13 @@ public class PatternAssemblerPage extends GuideBookScreen.TableOfContentsPage im
     private static final int SELECTED_PART_BG = 0xBB260F0C;
     private static final int HOVER_PART_BG = 0x55260F0C;
 
-    private static final ResourceLocation PART_FRAME_SPRITE = IronsJewelry.id("guidebook/guidebook_part_frame");
-    private static final ResourceLocation INPUT_SLOT_SPRITE = IronsJewelry.id("jewelcrafting_station/input_slot");
-    private static final ResourceLocation RECIPE_SPRITE = IronsJewelry.id("jewelcrafting_station/recipe");
-    private static final ResourceLocation RECIPE_HOVER_SPRITE = IronsJewelry.id("jewelcrafting_station/recipe_highlighted");
-    private static final ResourceLocation RECIPE_SELECTED_SPRITE = IronsJewelry.id("jewelcrafting_station/recipe_selected");
-    private static final ResourceLocation SCROLLER_SPRITE = IronsJewelry.id("jewelcrafting_station/scroller");
-    private static final ResourceLocation SCROLLER_DISABLED_SPRITE = IronsJewelry.id("jewelcrafting_station/scroller_disabled");
+    private static final Identifier PART_FRAME_SPRITE = IronsJewelry.id("guidebook/guidebook_part_frame");
+    private static final Identifier INPUT_SLOT_SPRITE = IronsJewelry.id("jewelcrafting_station/input_slot");
+    private static final Identifier RECIPE_SPRITE = IronsJewelry.id("jewelcrafting_station/recipe");
+    private static final Identifier RECIPE_HOVER_SPRITE = IronsJewelry.id("jewelcrafting_station/recipe_highlighted");
+    private static final Identifier RECIPE_SELECTED_SPRITE = IronsJewelry.id("jewelcrafting_station/recipe_selected");
+    private static final Identifier SCROLLER_SPRITE = IronsJewelry.id("jewelcrafting_station/scroller");
+    private static final Identifier SCROLLER_DISABLED_SPRITE = IronsJewelry.id("jewelcrafting_station/scroller_disabled");
 
     private final GuideBookScreenBridge screenBridge;
     private final Holder<PatternDefinition> pattern;
@@ -212,7 +213,7 @@ public class PatternAssemblerPage extends GuideBookScreen.TableOfContentsPage im
     }
 
     @Override
-    public void render(GuiGraphics guiGraphics, int titleX, int titleBottomY, int mouseX, int mouseY, float partialTick) {
+    public void render(GuiGraphicsExtractor guiGraphics, int titleX, int titleBottomY, int mouseX, int mouseY, float partialTick) {
         this.pendingItemTooltip = null;
         this.pendingTextTooltip = null;
 
@@ -227,23 +228,23 @@ public class PatternAssemblerPage extends GuideBookScreen.TableOfContentsPage im
     }
 
     @Override
-    public void ija$renderDeferredOverlay(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
+    public void ija$renderDeferredOverlay(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTick) {
         Font font = Minecraft.getInstance().font;
         if (this.pendingItemTooltip != null && !this.pendingItemTooltip.isEmpty()) {
-            guiGraphics.renderTooltip(font, this.pendingItemTooltip, mouseX, mouseY);
+            guiGraphics.setTooltipForNextFrame(font, this.pendingItemTooltip, mouseX, mouseY);
         } else if (this.pendingTextTooltip != null && !this.pendingTextTooltip.isEmpty()) {
-            guiGraphics.renderTooltip(font, this.pendingTextTooltip, mouseX, mouseY);
+            guiGraphics.setTooltipForNextFrame(font, this.pendingTextTooltip, mouseX, mouseY);
         }
     }
 
-    private void renderHeader(GuiGraphics guiGraphics, Font font, int titleX, int titleBottomY, int mouseX, int mouseY) {
+    private void renderHeader(GuiGraphicsExtractor guiGraphics, Font font, int titleX, int titleBottomY, int mouseX, int mouseY) {
         int iconSize = (int) (16 * ITEM_SCALE);
         int iconTopY = titleBottomY - iconSize;
         if (!this.previewStack.isEmpty()) {
-            guiGraphics.pose().pushPose();
-            guiGraphics.pose().scale(ITEM_SCALE, ITEM_SCALE, ITEM_SCALE);
-            guiGraphics.renderItem(this.previewStack, (int) (titleX / ITEM_SCALE), (int) (titleBottomY / ITEM_SCALE - 16));
-            guiGraphics.pose().popPose();
+            guiGraphics.pose().pushMatrix();
+            guiGraphics.pose().scale(ITEM_SCALE, ITEM_SCALE);
+            guiGraphics.item(this.previewStack, (int) (titleX / ITEM_SCALE), (int) (titleBottomY / ITEM_SCALE - 16));
+            guiGraphics.pose().popMatrix();
             if (isInRect(mouseX, mouseY, titleX, iconTopY, iconSize, iconSize)) {
                 this.pendingItemTooltip = this.previewStack;
             }
@@ -252,9 +253,9 @@ public class PatternAssemblerPage extends GuideBookScreen.TableOfContentsPage im
         int xOffset = (int) (18 * ITEM_SCALE);
         float textWidth = Math.max(1, font.width(this.assembledName));
         float textScale = TITLE_SCALE * Math.clamp(MAX_TITLE_WIDTH / textWidth, 0.0f, 1.0f);
-        guiGraphics.pose().pushPose();
-        guiGraphics.pose().scale(textScale, textScale, textScale);
-        guiGraphics.drawString(
+        guiGraphics.pose().pushMatrix();
+        guiGraphics.pose().scale(textScale, textScale);
+        guiGraphics.text(
                 font,
                 this.assembledName,
                 (int) ((titleX + xOffset) / textScale),
@@ -262,7 +263,7 @@ public class PatternAssemblerPage extends GuideBookScreen.TableOfContentsPage im
                 this.titleColor,
                 true
         );
-        guiGraphics.pose().popPose();
+        guiGraphics.pose().popMatrix();
 
         int lineLength = Math.min((int) (xOffset + (font.width(this.assembledName) + 24) * textScale), BOOK_WIDTH - XM * 2);
         int fadeColor = this.titleColor & 0x00FFFFFF;
@@ -270,9 +271,9 @@ public class PatternAssemblerPage extends GuideBookScreen.TableOfContentsPage im
         this.screenBridge.ija$drawLine(guiGraphics, 2, titleX + 15, titleBottomY, titleX + lineLength, titleBottomY, this.titleColor, fadeColor);
     }
 
-    private void renderPartColumn(GuiGraphics guiGraphics, Font font, int leftPos, int topPos, int mouseX, int mouseY) {
+    private void renderPartColumn(GuiGraphicsExtractor guiGraphics, Font font, int leftPos, int topPos, int mouseX, int mouseY) {
         int baseX = leftPos + PART_SECTION_X;
-        guiGraphics.drawString(
+        guiGraphics.text(
                 font,
                 Component.translatable("ui.irons_jewelry_addition.parts_header").withStyle(ChatFormatting.UNDERLINE),
                 baseX,
@@ -290,20 +291,20 @@ public class PatternAssemblerPage extends GuideBookScreen.TableOfContentsPage im
             boolean selected = index == this.activePartIndex && this.materialPickerOpen;
 
             if (selected) {
-                guiGraphics.drawManaged(() -> TooltipRenderUtil.renderTooltipBackground(
-                        guiGraphics, baseX, rowY, PART_ROW_WIDTH - 2, PART_ROW_HEIGHT, 0,
+                TooltipRenderUtil.renderTooltipBackground(
+                        guiGraphics, baseX, rowY, PART_ROW_WIDTH - 2, PART_ROW_HEIGHT,
                         SELECTED_PART_BG, SELECTED_PART_BG, 0xDDE0CA9F, 0xEEA09172
-                ));
+                );
             } else if (hovered) {
-                guiGraphics.drawManaged(() -> TooltipRenderUtil.renderTooltipBackground(
-                        guiGraphics, baseX, rowY, PART_ROW_WIDTH - 2, PART_ROW_HEIGHT, 0,
+                TooltipRenderUtil.renderTooltipBackground(
+                        guiGraphics, baseX, rowY, PART_ROW_WIDTH - 2, PART_ROW_HEIGHT,
                         HOVER_PART_BG, HOVER_PART_BG, 0x99E0CA9F, 0x99A09172
-                ));
+                );
             }
 
             // 绘制原版 24×24 指南书部件框及当前选中材料图标。
             int frameY = rowY + 1;
-            guiGraphics.blitSprite(PART_FRAME_SPRITE, baseX + 1, frameY, 0, 24, 24);
+            guiGraphics.blitSprite(RenderPipelines.GUI_TEXTURED, PART_FRAME_SPRITE, baseX + 1, frameY, 24, 24);
             if (selectedMat != null) {
                 CyclicItemRenderer renderer = getMaterialRenderer(selectedMat);
                 if (renderer != null) {
@@ -313,11 +314,11 @@ public class PatternAssemblerPage extends GuideBookScreen.TableOfContentsPage im
 
             // 在框右下角用小号字标注该部件所需材料数量。
             String costText = "x" + ingredient.materialCost();
-            guiGraphics.pose().pushPose();
-            guiGraphics.pose().translate(baseX + 24 - font.width(costText) * 0.72f, frameY + 17, 250);
-            guiGraphics.pose().scale(0.72f, 0.72f, 1.0f);
-            guiGraphics.drawString(font, costText, 0, 0, 0xFFFFFFFF, true);
-            guiGraphics.pose().popPose();
+            guiGraphics.pose().pushMatrix();
+            guiGraphics.pose().translate(baseX + 24 - font.width(costText) * 0.72f, frameY + 17);
+            guiGraphics.pose().scale(0.72f, 0.72f);
+            guiGraphics.text(font, costText, 0, 0, 0xFFFFFFFF, true);
+            guiGraphics.pose().popMatrix();
 
             int textX = baseX + 27;
             int textWidth = PART_ROW_WIDTH - 29;
@@ -341,13 +342,13 @@ public class PatternAssemblerPage extends GuideBookScreen.TableOfContentsPage im
         }
     }
 
-    private void renderRightPanel(GuiGraphics guiGraphics, Font font, int leftPos, int topPos, int mouseX, int mouseY) {
+    private void renderRightPanel(GuiGraphicsExtractor guiGraphics, Font font, int leftPos, int topPos, int mouseX, int mouseY) {
         int panelX = leftPos + PANEL_X;
         int panelY = topPos + PANEL_Y;
-        guiGraphics.drawManaged(() -> TooltipRenderUtil.renderTooltipBackground(
-                guiGraphics, panelX, panelY, PANEL_WIDTH, PANEL_HEIGHT, 0,
+        TooltipRenderUtil.renderTooltipBackground(
+                guiGraphics, panelX, panelY, PANEL_WIDTH, PANEL_HEIGHT,
                 PANEL_BG, PANEL_BG, PANEL_BORDER_START, PANEL_BORDER_END
-        ));
+        );
 
         // 顶部双页签：「最终效果」与「选择材料」。
         renderTabButton(
@@ -383,7 +384,7 @@ public class PatternAssemblerPage extends GuideBookScreen.TableOfContentsPage im
     }
 
     private void renderTabButton(
-            GuiGraphics guiGraphics,
+            GuiGraphicsExtractor guiGraphics,
             Font font,
             int x,
             int y,
@@ -398,23 +399,23 @@ public class PatternAssemblerPage extends GuideBookScreen.TableOfContentsPage im
         int bg = active ? 0xEE6A4F38 : (hovered ? 0xEE4F382B : 0xDD331D17);
         int borderTop = active ? 0xFFFFE58F : (hovered ? 0xFFE8D4AC : 0xFFB89E78);
         int borderBottom = active ? 0xFFCFA862 : (hovered ? 0xFFB89E78 : 0xFF7D6952);
-        guiGraphics.drawManaged(() -> TooltipRenderUtil.renderTooltipBackground(
-                guiGraphics, x + 2, y + 2, width - 4, height - 4, 0,
+        TooltipRenderUtil.renderTooltipBackground(
+                guiGraphics, x + 2, y + 2, width - 4, height - 4,
                 bg, bg, borderTop, borderBottom
-        ));
+        );
 
         int maxLabelWidth = width - 8;
         int labelWidth = font.width(label);
         float scale = labelWidth > maxLabelWidth ? maxLabelWidth / (float) labelWidth : 1.0f;
         int textColor = active ? 0xFFFFF2C2 : (hovered ? 0xFFFFFFFF : 0xFFD9C7B2);
-        guiGraphics.pose().pushPose();
-        guiGraphics.pose().translate(x + width / 2.0f, y + (height - font.lineHeight * scale) / 2.0f + 0.5f, 0);
-        guiGraphics.pose().scale(scale, scale, 1.0f);
-        guiGraphics.drawString(font, label, -labelWidth / 2, 0, textColor, true);
-        guiGraphics.pose().popPose();
+        guiGraphics.pose().pushMatrix();
+        guiGraphics.pose().translate(x + width / 2.0f, y + (height - font.lineHeight * scale) / 2.0f + 0.5f);
+        guiGraphics.pose().scale(scale, scale);
+        guiGraphics.text(font, label, -labelWidth / 2, 0, textColor, true);
+        guiGraphics.pose().popMatrix();
     }
 
-    private void renderEffectsView(GuiGraphics guiGraphics, Font font, int leftPos, int topPos) {
+    private void renderEffectsView(GuiGraphicsExtractor guiGraphics, Font font, int leftPos, int topPos) {
         int vx = leftPos + VIEWPORT_X;
         int vy = topPos + VIEWPORT_Y;
         int textWidth = VIEWPORT_WIDTH - SCROLLBAR_WIDTH - 4;
@@ -461,7 +462,7 @@ public class PatternAssemblerPage extends GuideBookScreen.TableOfContentsPage im
 
         cursorY += TextWrapUtil.drawWrapped(guiGraphics, font, metaLine, vx + 1, cursorY, textWidth, LINE_HEIGHT, 0xFFFFD54F, Integer.MAX_VALUE) * LINE_HEIGHT + 4;
 
-        guiGraphics.drawString(font, bonusHeader, vx + 1, cursorY, 0xFFFFE58F, true);
+        guiGraphics.text(font, bonusHeader, vx + 1, cursorY, 0xFFFFE58F, true);
         cursorY += LINE_HEIGHT + 2;
         if (this.finalBonusLines.isEmpty()) {
             Component empty = Component.translatable("ui.irons_jewelry_addition.no_bonuses").withStyle(ChatFormatting.GRAY);
@@ -474,7 +475,7 @@ public class PatternAssemblerPage extends GuideBookScreen.TableOfContentsPage im
                     int lines = TextWrapUtil.drawWrapped(guiGraphics, font, displayLine, vx + 1 + BULLET_INDENT + 2, cursorY, bulletTextWidth - 2, LINE_HEIGHT, 0xFFE6E6E6, Integer.MAX_VALUE);
                     cursorY += lines * LINE_HEIGHT + 2;
                 } else {
-                    guiGraphics.drawString(font, "•", vx + 1, cursorY, 0xFFE0CA9F, false);
+                    guiGraphics.text(font, "•", vx + 1, cursorY, 0xFFE0CA9F, false);
                     int lines = TextWrapUtil.drawWrapped(guiGraphics, font, displayLine, vx + 1 + BULLET_INDENT, cursorY, bulletTextWidth, LINE_HEIGHT, 0xFFFFFFFF, Integer.MAX_VALUE);
                     cursorY += lines * LINE_HEIGHT + 2;
                 }
@@ -482,7 +483,7 @@ public class PatternAssemblerPage extends GuideBookScreen.TableOfContentsPage im
             cursorY += 3;
         }
 
-        guiGraphics.drawString(font, costHeader, vx + 1, cursorY, 0xFFFFE58F, true);
+        guiGraphics.text(font, costHeader, vx + 1, cursorY, 0xFFFFE58F, true);
         cursorY += LINE_HEIGHT + 2;
         for (JewelryPreviewHelper.MaterialCostSummary summary : this.costSummaries) {
             Component costLine = Component.translatable(
@@ -490,7 +491,7 @@ public class PatternAssemblerPage extends GuideBookScreen.TableOfContentsPage im
                     Component.translatable(summary.material().value().descriptionId()).withColor(brightenForDarkPanel(getMaterialColor(summary.material()))),
                     summary.totalCost()
             ).withStyle(ChatFormatting.GRAY);
-            guiGraphics.drawString(font, "•", vx + 1, cursorY, 0xFFE0CA9F, false);
+            guiGraphics.text(font, "•", vx + 1, cursorY, 0xFFE0CA9F, false);
             int lines = TextWrapUtil.drawWrapped(guiGraphics, font, costLine, vx + 1 + BULLET_INDENT, cursorY, bulletTextWidth, LINE_HEIGHT, 0xFFE6E6E6, Integer.MAX_VALUE);
             cursorY += lines * LINE_HEIGHT + 1;
         }
@@ -499,7 +500,7 @@ public class PatternAssemblerPage extends GuideBookScreen.TableOfContentsPage im
         renderScrollbar(guiGraphics, leftPos + SCROLLBAR_X, vy, VIEWPORT_HEIGHT, this.effectScrollPixels, this.effectMaxScrollPixels);
     }
 
-    private void renderMaterialPicker(GuiGraphics guiGraphics, Font font, int leftPos, int topPos, int mouseX, int mouseY) {
+    private void renderMaterialPicker(GuiGraphicsExtractor guiGraphics, Font font, int leftPos, int topPos, int mouseX, int mouseY) {
         if (this.orderedParts.isEmpty()) {
             return;
         }
@@ -541,10 +542,10 @@ public class PatternAssemblerPage extends GuideBookScreen.TableOfContentsPage im
             boolean isSelected = candidate.equals(currentSelected);
             boolean isHovered = isInRect(mouseX, mouseY, cellX, cellY, MATERIAL_CELL_SIZE, MATERIAL_CELL_SIZE);
 
-            ResourceLocation slotSprite = isSelected
+            Identifier slotSprite = isSelected
                     ? RECIPE_SELECTED_SPRITE
                     : (isHovered ? RECIPE_HOVER_SPRITE : INPUT_SLOT_SPRITE);
-            guiGraphics.blitSprite(slotSprite, cellX, cellY, MATERIAL_CELL_SIZE, MATERIAL_CELL_SIZE);
+            guiGraphics.blitSprite(RenderPipelines.GUI_TEXTURED, slotSprite, cellX, cellY, MATERIAL_CELL_SIZE, MATERIAL_CELL_SIZE);
 
             CyclicItemRenderer renderer = getMaterialRenderer(candidate);
             if (renderer != null) {
@@ -580,40 +581,40 @@ public class PatternAssemblerPage extends GuideBookScreen.TableOfContentsPage im
         }
     }
 
-    private void renderFooterControls(GuiGraphics guiGraphics, Font font, int leftPos, int topPos, int mouseX, int mouseY) {
+    private void renderFooterControls(GuiGraphicsExtractor guiGraphics, Font font, int leftPos, int topPos, int mouseX, int mouseY) {
         int btnX = leftPos + RESET_BTN_X;
         int btnY = topPos + RESET_BTN_Y;
         boolean hovered = isInRect(mouseX, mouseY, btnX, btnY, RESET_BTN_WIDTH, RESET_BTN_HEIGHT);
         int bg = hovered ? 0xEE59402F : 0xDD38221A;
         int borderTop = hovered ? 0xFFFFE58F : 0xFFE0CA9F;
         int borderBottom = hovered ? 0xFFCFA862 : 0xFFA09172;
-        guiGraphics.drawManaged(() -> TooltipRenderUtil.renderTooltipBackground(
-                guiGraphics, btnX + 2, btnY + 2, RESET_BTN_WIDTH - 4, RESET_BTN_HEIGHT - 4, 0,
+        TooltipRenderUtil.renderTooltipBackground(
+                guiGraphics, btnX + 2, btnY + 2, RESET_BTN_WIDTH - 4, RESET_BTN_HEIGHT - 4,
                 bg, bg, borderTop, borderBottom
-        ));
+        );
 
         Component resetLabel = Component.translatable("ui.irons_jewelry_addition.reset_button");
         int labelWidth = font.width(resetLabel);
         float scale = labelWidth > RESET_BTN_WIDTH - 8 ? (RESET_BTN_WIDTH - 8) / (float) labelWidth : 1.0f;
-        guiGraphics.pose().pushPose();
-        guiGraphics.pose().translate(btnX + RESET_BTN_WIDTH / 2.0f, btnY + (RESET_BTN_HEIGHT - font.lineHeight * scale) / 2.0f + 0.5f, 0);
-        guiGraphics.pose().scale(scale, scale, 1.0f);
-        guiGraphics.drawString(font, resetLabel, -labelWidth / 2, 0, hovered ? 0xFFFFE58F : 0xFFF3E7D3, true);
-        guiGraphics.pose().popPose();
+        guiGraphics.pose().pushMatrix();
+        guiGraphics.pose().translate(btnX + RESET_BTN_WIDTH / 2.0f, btnY + (RESET_BTN_HEIGHT - font.lineHeight * scale) / 2.0f + 0.5f);
+        guiGraphics.pose().scale(scale, scale);
+        guiGraphics.text(font, resetLabel, -labelWidth / 2, 0, hovered ? 0xFFFFE58F : 0xFFF3E7D3, true);
+        guiGraphics.pose().popMatrix();
 
         Component hint = Component.translatable("ui.irons_jewelry_addition.scroll_hint");
         TextWrapUtil.drawWrappedEllipsis(guiGraphics, font, hint, leftPos + 71, topPos + 187, 102, LINE_HEIGHT, 0xFF6B5449, 1);
     }
 
-    private void renderScrollbar(GuiGraphics guiGraphics, int x, int y, int trackHeight, int current, int max) {
+    private void renderScrollbar(GuiGraphicsExtractor guiGraphics, int x, int y, int trackHeight, int current, int max) {
         if (max <= 0) {
-            guiGraphics.blitSprite(SCROLLER_DISABLED_SPRITE, x, y, SCROLLBAR_WIDTH, Math.min(SCROLLBAR_THUMB_HEIGHT, trackHeight));
+            guiGraphics.blitSprite(RenderPipelines.GUI_TEXTURED, SCROLLER_DISABLED_SPRITE, x, y, SCROLLBAR_WIDTH, Math.min(SCROLLBAR_THUMB_HEIGHT, trackHeight));
             return;
         }
         int thumbHeight = Math.min(SCROLLBAR_THUMB_HEIGHT, trackHeight);
         int travel = Math.max(1, trackHeight - thumbHeight);
         int thumbY = y + Math.round((current / (float) max) * travel);
-        guiGraphics.blitSprite(SCROLLER_SPRITE, x, thumbY, SCROLLBAR_WIDTH, thumbHeight);
+        guiGraphics.blitSprite(RenderPipelines.GUI_TEXTURED, SCROLLER_SPRITE, x, thumbY, SCROLLBAR_WIDTH, thumbHeight);
     }
 
     @Override

@@ -225,8 +225,8 @@ public class JewelrySalvageStationMenu extends AbstractContainerMenu {
 
         // 5. 在拆解台位置播放原版珠宝工艺 + 剪钳音效
         this.access.execute((level, pos) -> {
-            level.playSound(null, pos, SoundRegistry.JEWELCRAFT.get(), SoundSource.BLOCKS, 0.85F, 0.92F + level.random.nextFloat() * 0.16F);
-            level.playSound(null, pos, SoundEvents.SHEEP_SHEAR, SoundSource.BLOCKS, 0.65F, 1.25F + level.random.nextFloat() * 0.15F);
+            level.playSound(null, pos, SoundRegistry.JEWELCRAFT.get(), SoundSource.BLOCKS, 0.85F, 0.92F + level.getRandom().nextFloat() * 0.16F);
+            level.playSound(null, pos, SoundEvents.SHEEP_SHEAR, SoundSource.BLOCKS, 0.65F, 1.25F + level.getRandom().nextFloat() * 0.15F);
         });
 
         this.broadcastChanges();

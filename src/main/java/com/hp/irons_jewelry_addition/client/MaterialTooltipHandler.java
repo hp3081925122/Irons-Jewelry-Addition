@@ -12,12 +12,11 @@ import io.redspace.ironsjewelry.registry.ParameterTypeRegistry;
 import io.redspace.ironsjewelry.utils.Utils;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.Holder;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -69,7 +68,7 @@ public final class MaterialTooltipHandler {
         }
 
         List<Component> tooltip = event.getToolTip();
-        if (!Screen.hasControlDown()) {
+        if (!mc.hasControlDown()) {
             if (ClientConfig.SHOW_CTRL_HINT.get()) {
                 tooltip.add(Component.translatable(
                         "tooltip.irons_jewelry_addition.hold_ctrl_hint",
@@ -83,7 +82,7 @@ public final class MaterialTooltipHandler {
     }
 
     @SubscribeEvent
-    public static void onTagsUpdated(TagsUpdatedEvent event) {
+    public static void onTagsUpdated(TagsUpdatedEvent.ClientPacketReceived event) {
         clearCache();
     }
 
@@ -195,7 +194,7 @@ public final class MaterialTooltipHandler {
         if (paramType == ParameterTypeRegistry.NEGATIVE_EFFECT_PARAMETER.get()) {
             return 3;
         }
-        ResourceLocation key = IronsJewelryRegistries.PARAMETER_TYPE_REGISTRY.getKey(paramType);
+        Identifier key = IronsJewelryRegistries.PARAMETER_TYPE_REGISTRY.getKey(paramType);
         return key == null ? 100 : 10 + (key.toString().hashCode() & 0xFF);
     }
 }

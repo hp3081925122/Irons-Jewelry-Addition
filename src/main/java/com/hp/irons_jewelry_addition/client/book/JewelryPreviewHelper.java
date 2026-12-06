@@ -1,7 +1,5 @@
 package com.hp.irons_jewelry_addition.client.book;
 
-import com.google.common.collect.Multimap;
-import com.hp.irons_jewelry_addition.IronsJewelryAddition;
 import io.redspace.ironsjewelry.IronsJewelry;
 import io.redspace.ironsjewelry.core.MaterialModifierDataHandler;
 import io.redspace.ironsjewelry.core.bonuses.AttributeBonusType;
@@ -18,18 +16,17 @@ import io.redspace.ironsjewelry.registry.IronsJewelryRegistries;
 import io.redspace.ironsjewelry.registry.ParameterTypeRegistry;
 import io.redspace.ironsjewelry.utils.Utils;
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.Minecraft;
 import net.minecraft.core.Holder;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ItemStack;
 import org.hp.hpslib.render.TextWrapUtil;
-import top.theillusivec4.curios.api.SlotContext;
+import top.theillusivec4.curios.api.CurioAttributeModifiers;
 
 import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
@@ -60,7 +57,7 @@ public final class JewelryPreviewHelper {
         }
         // 兜底：若注册表中无已启用材料，退回遍历全部材料避免空指针。
         if (result.isEmpty()) {
-            IronsJewelryRegistries.materialRegistry(access).holders().forEach(holder -> {
+            IronsJewelryRegistries.materialRegistry(access).listElements().forEach(holder -> {
                 if (part.value().canUseMaterial(holder)) {
                     result.add(holder);
                 }
@@ -78,8 +75,8 @@ public final class JewelryPreviewHelper {
             Map<Holder<PartDefinition>, List<Holder<MaterialDefinition>>> allowedByPart
     ) {
         var materialRegistry = IronsJewelryRegistries.materialRegistry(access);
-        Optional<Holder.Reference<MaterialDefinition>> gold = materialRegistry.getHolder(IronsJewelry.id("gold"));
-        Optional<Holder.Reference<MaterialDefinition>> diamond = materialRegistry.getHolder(IronsJewelry.id("diamond"));
+        Optional<Holder.Reference<MaterialDefinition>> gold = materialRegistry.get(IronsJewelry.id("gold"));
+        Optional<Holder.Reference<MaterialDefinition>> diamond = materialRegistry.get(IronsJewelry.id("diamond"));
 
         Map<Holder<PartDefinition>, Holder<MaterialDefinition>> selections = new LinkedHashMap<>();
         for (PartIngredient ingredient : orderedParts) {
@@ -158,17 +155,15 @@ public final class JewelryPreviewHelper {
             return lines;
         }
 
-        // 1. 直接复用 CurioBaseItem.getAttributeModifiers 获取完全一致的合并属性修饰符。
+        // 1. 直接复用 CurioBaseItem.getDefaultCurioAttributeModifiers 获取与主模组完全一致的合并属性修饰符。
         if (assembledStack.getItem() instanceof CurioBaseItem curioItem) {
-            String slotId = pattern.value().jewelryType().getCuriosSlotIdentifier().orElse("ring");
-            SlotContext slotContext = new SlotContext(slotId, Minecraft.getInstance().player, 0, false, true);
-            Multimap<Holder<Attribute>, AttributeModifier> modifiers = curioItem.getAttributeModifiers(
-                    slotContext,
-                    ResourceLocation.fromNamespaceAndPath(IronsJewelryAddition.MOD_ID, "preview"),
-                    assembledStack
-            );
-            for (Map.Entry<Holder<Attribute>, AttributeModifier> entry : modifiers.entries()) {
-                Component formatted = formatAttributeModifier(entry.getKey(), entry.getValue());
+            CurioAttributeModifiers curioModifiers = curioItem.getDefaultCurioAttributeModifiers(assembledStack);
+            for (CurioAttributeModifiers.Entry entry : curioModifiers.modifiers()) {
+                Holder<Attribute> attrHolder = entry.attributeHolder();
+                if (attrHolder == null) {
+                    continue;
+                }
+                Component formatted = formatAttributeModifier(attrHolder, entry.modifier());
                 if (formatted != null) {
                     lines.add(formatted);
                 }
@@ -245,7 +240,7 @@ public final class JewelryPreviewHelper {
 
     // 获取材料参数类型的本地化名称（优先使用本模组补齐的中文译名，未知扩展回退原键）。
     public static Component getParameterDisplayName(IBonusParameterType<?> paramType) {
-        ResourceLocation id = IronsJewelryRegistries.PARAMETER_TYPE_REGISTRY.getKey(paramType);
+        Identifier id = IronsJewelryRegistries.PARAMETER_TYPE_REGISTRY.getKey(paramType);
         if (id != null && IronsJewelry.MODID.equals(id.getNamespace())) {
             String localKey = "ui.irons_jewelry_addition.param." + id.getPath();
             if (TextWrapUtil.hasTranslation(localKey)) {

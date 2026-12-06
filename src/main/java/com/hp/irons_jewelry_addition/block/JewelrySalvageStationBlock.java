@@ -2,6 +2,8 @@ package com.hp.irons_jewelry_addition.block;
 
 import com.hp.irons_jewelry_addition.salvage.SalvageSettings;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Containers;
 import net.minecraft.world.InteractionResult;
@@ -16,7 +18,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-// 饰品拆解台方块：关联持久化方块实体，右键打开容器、破坏时掉落内部存储物品、支持红石比较器。
+// 饰品拆解台方块：关联持久化方块实体，右键打开容器、破坏时由方块实体副作用掉落内容、支持红石比较器。
 public class JewelrySalvageStationBlock extends Block implements EntityBlock {
     public JewelrySalvageStationBlock(Properties properties) {
         super(properties);
@@ -29,7 +31,7 @@ public class JewelrySalvageStationBlock extends Block implements EntityBlock {
 
     @Override
     protected @NotNull InteractionResult useWithoutItem(@NotNull BlockState state, Level level, @NotNull BlockPos pos, @NotNull Player player, @NotNull BlockHitResult hitResult) {
-        if (level.isClientSide) {
+        if (level.isClientSide()) {
             return InteractionResult.SUCCESS;
         }
         BlockEntity blockEntity = level.getBlockEntity(pos);
@@ -47,15 +49,9 @@ public class JewelrySalvageStationBlock extends Block implements EntityBlock {
     }
 
     @Override
-    protected void onRemove(@NotNull BlockState state, @NotNull Level level, @NotNull BlockPos pos, @NotNull BlockState newState, boolean movedByPiston) {
-        if (!state.is(newState.getBlock())) {
-            BlockEntity blockEntity = level.getBlockEntity(pos);
-            if (blockEntity instanceof JewelrySalvageStationBlockEntity station) {
-                Containers.dropContents(level, pos, station);
-                level.updateNeighbourForOutputSignal(pos, this);
-            }
-        }
-        super.onRemove(state, level, pos, newState, movedByPiston);
+    protected void affectNeighborsAfterRemoval(@NotNull BlockState state, @NotNull ServerLevel level, @NotNull BlockPos pos, boolean movedByPiston) {
+        // 内部物品掉落由 BlockEntity.preRemoveSideEffects 自动触发，此处同步更新相邻红石比较器输出
+        Containers.updateNeighboursAfterDestroy(state, level, pos);
     }
 
     @Override
@@ -64,7 +60,7 @@ public class JewelrySalvageStationBlock extends Block implements EntityBlock {
     }
 
     @Override
-    protected int getAnalogOutputSignal(@NotNull BlockState state, Level level, @NotNull BlockPos pos) {
+    protected int getAnalogOutputSignal(@NotNull BlockState state, Level level, @NotNull BlockPos pos, @NotNull Direction direction) {
         return AbstractContainerMenu.getRedstoneSignalFromBlockEntity(level.getBlockEntity(pos));
     }
 }

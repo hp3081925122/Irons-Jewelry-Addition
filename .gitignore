@@ -118,3 +118,10 @@ run/
 !gradle-wrapper.jar
 runs/
 .vscode/
+
+# 迁移文档与本地测试脚本不纳入 Git 跟踪
+*迁移文档*.md
+迁移文档.md
+docs/migration-*.md
+docs/迁移/
+mctest/
